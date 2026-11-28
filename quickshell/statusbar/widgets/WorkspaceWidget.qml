@@ -1,17 +1,8 @@
 import QtQuick
-import Quickshell
+import "../../daemon/hyprland"
 
 Rectangle {
     id: workspaceWidget
-
-    required property int currentWsId
-
-    function switchWorkspace(id) {
-        // Lua-based Hyprland dispatch (user's hyprland.lua configuration)
-        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + id + " })"]);
-        // Standard Hyprland fallback
-        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", String(id)]);
-    }
 
     height: 28
     width: wsRow.implicitWidth + 14
@@ -29,7 +20,7 @@ Rectangle {
             Item {
                 id: wsButton
                 required property int modelData
-                readonly property bool isActive: workspaceWidget.currentWsId === modelData
+                readonly property bool isActive: HyprlandDaemon.currentWsId === modelData
 
                 width: 18
                 height: 22
@@ -70,7 +61,7 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: workspaceWidget.switchWorkspace(wsButton.modelData)
+                    onClicked: HyprlandDaemon.switchWorkspace(wsButton.modelData)
                 }
             }
         }
@@ -78,13 +69,15 @@ Rectangle {
 
     // Scroll wheel over workspaces to switch
     WheelHandler {
+        acceptedDevices: PointerDevice.AllPointerTypes
         onWheel: event => {
-            if (event.angleDelta.y > 0) {
-                var prev = workspaceWidget.currentWsId > 1 ? workspaceWidget.currentWsId - 1 : 6;
-                workspaceWidget.switchWorkspace(prev);
-            } else if (event.angleDelta.y < 0) {
-                var next = workspaceWidget.currentWsId < 6 ? workspaceWidget.currentWsId + 1 : 1;
-                workspaceWidget.switchWorkspace(next);
+            var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+            if (dy > 0) {
+                var prev = HyprlandDaemon.currentWsId > 1 ? HyprlandDaemon.currentWsId - 1 : 6;
+                HyprlandDaemon.switchWorkspace(prev);
+            } else if (dy < 0) {
+                var next = HyprlandDaemon.currentWsId < 6 ? HyprlandDaemon.currentWsId + 1 : 1;
+                HyprlandDaemon.switchWorkspace(next);
             }
         }
     }

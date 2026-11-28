@@ -123,13 +123,6 @@ PanelWindow {
         }
     }
 
-    IpcHandler {
-        target: "launcher"
-        function toggle(): void { launcher.toggle(); }
-        function open(): void { launcher.open(); }
-        function close(): void { launcher.close(); }
-    }
-
     // Click outside card to close
     MouseArea {
         anchors.fill: parent
@@ -143,8 +136,8 @@ PanelWindow {
         width: 520
         height: 460
         radius: 12
-        color: "#cc181825"
-        border.color: "#80313244"
+        color: "#4d181825"
+        border.color: "#33cdd6f4"
         border.width: 1
 
         // Prevent clicks inside card from closing

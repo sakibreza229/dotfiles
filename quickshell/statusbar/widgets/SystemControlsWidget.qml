@@ -1,168 +1,10 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
+import "../../daemon/system"
 
 Rectangle {
     id: systemControlsWidget
 
-    property int audioVolume: 25
-    property bool audioMuted: false
-    property int brightnessVal: 50
-    property int maxBrightness: 96000
-    property string backlightDevice: "intel_backlight"
-    property int batteryPct: 100
-    property string batteryStatus: "Unknown"
-    property string powerProfile: "balanced"
     readonly property bool batteryHovered: batteryHover.hovered
-
-    // Color strictly follows charge level: green (>50%), yellow (21-50%), red (<=20%)
-    readonly property color batteryAccent: batteryPct > 50
-        ? "#a6e3a1"
-        : (batteryPct <= 20 ? "#f38ba8" : "#f9e2af")
-
-    function setPowerProfile(profileId) {
-        powerProfile = profileId;
-        Quickshell.execDetached(["powerprofilesctl", "set", profileId]);
-    }
-
-    function setAudioVolume(pct) {
-        pct = Math.max(0, Math.min(100, Math.round(pct)));
-        audioVolume = pct;
-        audioMuted = false;
-        var fraction = (pct / 100).toFixed(2);
-        Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", fraction]);
-        Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"]);
-    }
-
-    function toggleAudioMute() {
-        audioMuted = !audioMuted;
-        Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
-    }
-
-    function stepAudioVolume(delta) {
-        setAudioVolume(audioVolume + delta);
-    }
-
-    function setBrightness(pct) {
-        pct = Math.max(1, Math.min(100, Math.round(pct)));
-        brightnessVal = pct;
-        var raw = Math.round((pct / 100) * maxBrightness);
-        Quickshell.execDetached([
-            "busctl", "call", "org.freedesktop.login1",
-            "/org/freedesktop/login1/session/auto",
-            "org.freedesktop.login1.Session", "SetBrightness",
-            "ssu", "backlight", backlightDevice, String(raw)
-        ]);
-    }
-
-    function stepBrightness(delta) {
-        setBrightness(brightnessVal + delta);
-    }
-
-    Process {
-        id: getMaxBrightnessProc
-        command: ["cat", "/sys/class/backlight/" + systemControlsWidget.backlightDevice + "/max_brightness"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var v = parseInt(data.trim());
-                if (!isNaN(v) && v > 0) systemControlsWidget.maxBrightness = v;
-            }
-        }
-    }
-
-    Process {
-        id: getBrightnessProc
-        command: ["cat", "/sys/class/backlight/" + systemControlsWidget.backlightDevice + "/brightness"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var v = parseInt(data.trim());
-                if (!isNaN(v)) systemControlsWidget.brightnessVal = Math.round((v / systemControlsWidget.maxBrightness) * 100);
-            }
-        }
-    }
-
-    Timer {
-        interval: 1000
-        repeat: true
-        running: true
-        onTriggered: {
-            if (!getBrightnessProc.running) {
-                getBrightnessProc.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: getVolumeProc
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var str = data.trim();
-                systemControlsWidget.audioMuted = str.indexOf("[MUTED]") !== -1;
-                var m = str.match(/Volume:\s+([0-9.]+)/);
-                if (m) systemControlsWidget.audioVolume = Math.round(parseFloat(m[1]) * 100);
-            }
-        }
-    }
-
-    Process {
-        id: volumeWatcher
-        command: ["pactl", "subscribe"]
-        running: true
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: line => {
-                if (line.indexOf("sink") !== -1 || line.indexOf("server") !== -1) {
-                    if (!getVolumeProc.running) {
-                        getVolumeProc.running = true;
-                    }
-                }
-            }
-        }
-    }
-
-    Process {
-        id: getBatteryProc
-        command: ["sh", "-c", "printf '%s|%s\\n' \"$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null)\" \"$(cat /sys/class/power_supply/BAT0/status 2>/dev/null)\""]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var parts = data.trim().split("|");
-                var pct = parseInt(parts[0]);
-                if (!isNaN(pct)) systemControlsWidget.batteryPct = Math.max(0, Math.min(100, pct));
-                if (parts[1]) systemControlsWidget.batteryStatus = parts[1].trim();
-            }
-        }
-    }
-
-    Timer {
-        interval: 5000
-        repeat: true
-        running: true
-        onTriggered: {
-            if (!getBatteryProc.running) {
-                getBatteryProc.running = true;
-            }
-            if (!getProfileProc.running) {
-                getProfileProc.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: getProfileProc
-        command: ["sh", "-c", "powerprofilesctl get 2>/dev/null || echo balanced"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var p = data.trim();
-                if (p.length > 0) systemControlsWidget.powerProfile = p;
-            }
-        }
-    }
 
     height: 28
     width: sysRow.implicitWidth + 14
@@ -217,7 +59,7 @@ Rectangle {
                     Rectangle {
                         height: parent.height
                         radius: 3
-                        width: Math.max(0, Math.min(parent.width, (parent.width * systemControlsWidget.brightnessVal / 100)))
+                        width: Math.max(0, Math.min(parent.width, (parent.width * BrightnessDaemon.brightness / 100)))
                         color: "#f9e2af"
 
                         Behavior on width {
@@ -236,7 +78,7 @@ Rectangle {
                         function updateFromMouse(mouse) {
                             var xPos = Math.max(0, Math.min(brightTrack.width, mouse.x));
                             var pct = Math.round((xPos / brightTrack.width) * 100);
-                            systemControlsWidget.setBrightness(pct);
+                            BrightnessDaemon.setBrightness(pct);
                         }
 
                         onPressed: mouse => updateFromMouse(mouse)
@@ -248,7 +90,7 @@ Rectangle {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: systemControlsWidget.brightnessVal + "%"
+                    text: BrightnessDaemon.brightness + "%"
                     color: "#ffffff"
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11
@@ -260,8 +102,8 @@ Rectangle {
                 acceptedDevices: PointerDevice.AllPointerTypes
                 onWheel: event => {
                     var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
-                    if (dy > 0) systemControlsWidget.stepBrightness(5);
-                    else if (dy < 0) systemControlsWidget.stepBrightness(-5);
+                    if (dy > 0) BrightnessDaemon.stepBrightness(5);
+                    else if (dy < 0) BrightnessDaemon.stepBrightness(-5);
                 }
             }
         }
@@ -300,9 +142,9 @@ Rectangle {
 
                     VectorIcon {
                         anchors.centerIn: parent
-                        name: systemControlsWidget.audioMuted ? "volume-muted" : "volume"
-                        level: systemControlsWidget.audioVolume > 50 ? 2 : (systemControlsWidget.audioVolume > 0 ? 1 : 0)
-                        color: systemControlsWidget.audioMuted ? "#f38ba8" : "#89b4fa"
+                        name: VolumeDaemon.muted ? "volume-muted" : "volume"
+                        level: VolumeDaemon.volume > 50 ? 2 : (VolumeDaemon.volume > 0 ? 1 : 0)
+                        color: VolumeDaemon.muted ? "#f38ba8" : "#89b4fa"
                         size: 14
                     }
 
@@ -311,7 +153,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: systemControlsWidget.toggleAudioMute()
+                        onClicked: VolumeDaemon.toggleMute()
                     }
                 }
 
@@ -333,8 +175,8 @@ Rectangle {
                     Rectangle {
                         height: parent.height
                         radius: 3
-                        width: Math.max(0, Math.min(parent.width, (parent.width * (systemControlsWidget.audioMuted ? 0 : systemControlsWidget.audioVolume) / 100)))
-                        color: systemControlsWidget.audioMuted ? "#585b70" : "#89b4fa"
+                        width: Math.max(0, Math.min(parent.width, (parent.width * (VolumeDaemon.muted ? 0 : VolumeDaemon.volume) / 100)))
+                        color: VolumeDaemon.muted ? "#585b70" : "#89b4fa"
 
                         Behavior on width {
                             enabled: !volSliderMouse.pressed
@@ -352,7 +194,7 @@ Rectangle {
                         function updateFromMouse(mouse) {
                             var xPos = Math.max(0, Math.min(volTrack.width, mouse.x));
                             var pct = Math.round((xPos / volTrack.width) * 100);
-                            systemControlsWidget.setAudioVolume(pct);
+                            VolumeDaemon.setVolume(pct);
                         }
 
                         onPressed: mouse => updateFromMouse(mouse)
@@ -364,8 +206,8 @@ Rectangle {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: systemControlsWidget.audioMuted ? "MUTE" : (systemControlsWidget.audioVolume + "%")
-                    color: systemControlsWidget.audioMuted ? "#f38ba8" : "#ffffff"
+                    text: VolumeDaemon.muted ? "MUTE" : (VolumeDaemon.volume + "%")
+                    color: VolumeDaemon.muted ? "#f38ba8" : "#ffffff"
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11
                     font.weight: Font.Medium
@@ -376,8 +218,8 @@ Rectangle {
                 acceptedDevices: PointerDevice.AllPointerTypes
                 onWheel: event => {
                     var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
-                    if (dy > 0) systemControlsWidget.stepAudioVolume(5);
-                    else if (dy < 0) systemControlsWidget.stepAudioVolume(-5);
+                    if (dy > 0) VolumeDaemon.stepVolume(5);
+                    else if (dy < 0) VolumeDaemon.stepVolume(-5);
                 }
             }
         }
@@ -407,17 +249,17 @@ Rectangle {
 
                 // Profile-specific icon: battery (balanced/charging), leaf (power-saver), flame (performance)
                 VectorIcon {
-                    visible: systemControlsWidget.batteryStatus !== "Charging"
-                        && (systemControlsWidget.powerProfile === "performance" || systemControlsWidget.powerProfile === "power-saver")
+                    visible: BatteryDaemon.status !== "Charging"
+                        && (PowerProfileDaemon.activeProfile === "performance" || PowerProfileDaemon.activeProfile === "power-saver")
                     anchors.verticalCenter: parent.verticalCenter
-                    name: systemControlsWidget.powerProfile === "performance" ? "flame" : "leaf"
-                    color: systemControlsWidget.batteryAccent
+                    name: PowerProfileDaemon.activeProfile === "performance" ? "flame" : "leaf"
+                    color: BatteryDaemon.accent
                     size: 14
                 }
 
                 Item {
-                    visible: systemControlsWidget.batteryStatus === "Charging"
-                        || (systemControlsWidget.powerProfile !== "performance" && systemControlsWidget.powerProfile !== "power-saver")
+                    visible: BatteryDaemon.status === "Charging"
+                        || (PowerProfileDaemon.activeProfile !== "performance" && PowerProfileDaemon.activeProfile !== "power-saver")
                     width: 18
                     height: 10
                     anchors.verticalCenter: parent.verticalCenter
@@ -430,7 +272,7 @@ Rectangle {
                         radius: 2
                         color: "transparent"
                         border.width: 1.4
-                        border.color: systemControlsWidget.batteryAccent
+                        border.color: BatteryDaemon.accent
 
                         // Fill level bar
                         Rectangle {
@@ -438,15 +280,15 @@ Rectangle {
                             y: 2.2
                             height: parent.height - 4.4
                             radius: 1
-                            width: Math.max(0, (parent.width - 4.4) * systemControlsWidget.batteryPct / 100)
-                            color: systemControlsWidget.batteryAccent
+                            width: Math.max(0, (parent.width - 4.4) * BatteryDaemon.percentage / 100)
+                            color: BatteryDaemon.accent
 
                             Behavior on width { NumberAnimation { duration: 200 } }
                         }
 
                         // Charging bolt overlay
                         Text {
-                            visible: systemControlsWidget.batteryStatus === "Charging"
+                            visible: BatteryDaemon.status === "Charging"
                             anchors.centerIn: parent
                             text: "󱐋"
                             color: "#ffffff"
@@ -463,13 +305,13 @@ Rectangle {
                         width: 2
                         height: 4
                         radius: 1
-                        color: systemControlsWidget.batteryAccent
+                        color: BatteryDaemon.accent
                     }
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: systemControlsWidget.batteryPct + "%"
+                    text: BatteryDaemon.percentage + "%"
                     color: "#ffffff"
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11

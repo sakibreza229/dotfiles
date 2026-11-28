@@ -1,8 +1,6 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
-import Quickshell.Io
-import Quickshell.Hyprland
+import "../daemon/system"
 import "widgets"
 
 PanelWindow {
@@ -10,7 +8,6 @@ PanelWindow {
 
     // Supports standalone execution and multi-monitor delegate
     property var modelData: null
-    property string wallpaperSource: ""
     screen: modelData
 
     signal launcherRequested()
@@ -31,11 +28,6 @@ PanelWindow {
         bottom: 0
     }
 
-    // Hyprland state shared by WorkspaceWidget and ActiveAppWidget
-    property int currentWsId: 1
-    property string activeTitle: ""
-    property string activeAppClass: ""
-
     // Accordion state: only one chevron group can be expanded at a time
     property string activeExpandedGroup: ""
 
@@ -46,10 +38,9 @@ PanelWindow {
     PowerProfilePanel {
         id: powerProfilePanel
         screenRef: root.screen
-        wallpaperSource: root.wallpaperSource
         anchorX: rightSection.x + systemControlsWidget.x + systemControlsWidget.width + root.margins.left
-        activeProfile: systemControlsWidget.powerProfile
-        onProfileSelected: profileId => systemControlsWidget.setPowerProfile(profileId)
+        activeProfile: PowerProfileDaemon.activeProfile
+        onProfileSelected: profileId => PowerProfileDaemon.setProfile(profileId)
     }
 
     readonly property bool anyBatteryHovered: systemControlsWidget.batteryHovered || powerProfilePanel.cardHovered
@@ -72,84 +63,6 @@ PanelWindow {
                 powerProfilePanel.close();
             }
         }
-    }
-
-    Process {
-        id: initWindowProc
-        command: ["hyprctl", "activewindow", "-j"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    var obj = JSON.parse(data);
-                    if (obj.class) root.activeAppClass = obj.class;
-                    if (obj.title) root.activeTitle = obj.title;
-                    if (obj.workspace && obj.workspace.id) root.currentWsId = obj.workspace.id;
-                } catch(e) {}
-            }
-        }
-    }
-
-    Socket {
-        id: hyprSocket
-        path: Hyprland.eventSocketPath
-        connected: Hyprland.eventSocketPath.length > 0
-        parser: SplitParser {
-            splitMarker: "\n"
-            onRead: line => {
-                var str = line.trim();
-                if (str.startsWith("workspace>>")) {
-                    var ws = parseInt(str.substring(11));
-                    if (!isNaN(ws) && ws > 0) root.currentWsId = ws;
-                } else if (str.startsWith("activewindow>>")) {
-                    var rest = str.substring(14);
-                    var comma = rest.indexOf(",");
-                    var cls = (comma !== -1) ? rest.substring(0, comma).trim() : rest.trim();
-                    var title = (comma !== -1) ? rest.substring(comma + 1).trim() : "";
-                    root.activeAppClass = cls;
-                    root.activeTitle = title;
-                }
-            }
-        }
-    }
-
-    // Rounded-corner frosted-glass blur of the wallpaper behind the bar
-    Item {
-        id: barBlurSourceBox
-        anchors.fill: barBackground
-        visible: false
-        clip: true
-        layer.enabled: true
-
-        Image {
-            x: -root.margins.left
-            y: -root.margins.top
-            width: root.screen ? root.screen.width : 1920
-            height: root.screen ? root.screen.height : 1080
-            source: root.wallpaperSource
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-    }
-
-    Rectangle {
-        id: barBlurMask
-        anchors.fill: barBackground
-        radius: 10
-        visible: false
-        layer.enabled: true
-    }
-
-    MultiEffect {
-        anchors.fill: barBackground
-        source: barBlurSourceBox
-        visible: root.wallpaperSource.length > 0
-        blurEnabled: true
-        blur: 1.0
-        blurMax: 64
-        autoPaddingEnabled: false
-        maskEnabled: true
-        maskSource: barBlurMask
     }
 
     Rectangle {
@@ -181,13 +94,9 @@ PanelWindow {
                 onClicked: root.launcherRequested()
             }
 
-            WorkspaceWidget {
-                currentWsId: root.currentWsId
-            }
+            WorkspaceWidget {}
 
-            ActiveAppWidget {
-                activeAppClass: root.activeAppClass
-            }
+            ActiveAppWidget {}
 
             SystemTrayWidget {
                 id: systemTrayWidget
@@ -196,7 +105,6 @@ PanelWindow {
             PerformanceWidget {
                 id: performanceWidget
                 screenRef: root.screen
-                wallpaperSource: root.wallpaperSource
                 panelAnchorX: leftSection.x + performanceWidget.x + root.margins.left
             }
         }
@@ -224,7 +132,6 @@ PanelWindow {
             QuickToolsWidget {
                 id: quickToolsWidget
                 screenRef: root.screen
-                wallpaperSource: root.wallpaperSource
                 panelAnchorX: rightSection.x + quickToolsWidget.x + root.margins.left
             }
             ConnectivityWidget {}

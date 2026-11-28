@@ -1,0 +1,4 @@
+singleton VolumeDaemon 1.0 VolumeDaemon.qml
+singleton BrightnessDaemon 1.0 BrightnessDaemon.qml
+singleton BatteryDaemon 1.0 BatteryDaemon.qml
+singleton PowerProfileDaemon 1.0 PowerProfileDaemon.qml

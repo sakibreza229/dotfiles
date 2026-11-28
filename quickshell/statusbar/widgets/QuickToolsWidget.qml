@@ -5,7 +5,6 @@ Rectangle {
     id: quickToolsWidget
 
     property var screenRef: null
-    property string wallpaperSource: ""
     property real panelAnchorX: 12
 
     readonly property var toolsCatalog: [
@@ -59,7 +58,6 @@ Rectangle {
     QuickToolsPanel {
         id: quickToolsPanel
         screenRef: quickToolsWidget.screenRef
-        wallpaperSource: quickToolsWidget.wallpaperSource
         anchorX: quickToolsWidget.panelAnchorX
         toolsModel: quickToolsWidget.toolsCatalog
         pinnedIds: quickToolsWidget.pinnedIds

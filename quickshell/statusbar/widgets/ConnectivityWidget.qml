@@ -1,97 +1,10 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
+import "../../daemon/connectivity"
 
 Rectangle {
     id: connectivityWidget
 
     property bool expanded: false
-    property bool wifiEnabled: true
-    property bool wifiConnected: false
-    property bool btPowered: false
-    property bool btConnected: false
-    property bool micMuted: false
-
-    function toggleWifi() {
-        var next = !wifiEnabled;
-        wifiEnabled = next;
-        if (!next) wifiConnected = false;
-        Quickshell.execDetached(["nmcli", "radio", "wifi", next ? "on" : "off"]);
-    }
-
-    function toggleBluetooth() {
-        var next = !btPowered;
-        btPowered = next;
-        if (!next) btConnected = false;
-        Quickshell.execDetached(["bluetoothctl", "power", next ? "on" : "off"]);
-    }
-
-    function toggleMicMute() {
-        micMuted = !micMuted;
-        Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
-    }
-
-    Process {
-        id: getNetBtProc
-        command: [
-            "sh", "-c",
-            "wifi_radio=$(nmcli radio wifi 2>/dev/null || echo disabled); " +
-            "wifi_state=$(nmcli -t -f TYPE,STATE device 2>/dev/null | grep -m1 '^wifi:' | cut -d: -f2); " +
-            "bt_pow=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}'); " +
-            "bt_conn=$(bluetoothctl devices Connected 2>/dev/null | head -n1); " +
-            "printf '%s|%s|%s|%s\\n' \"$wifi_radio\" \"$wifi_state\" \"$bt_pow\" \"${bt_conn:+yes}\""
-        ]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var parts = data.trim().split("|");
-                if (parts.length >= 4) {
-                    connectivityWidget.wifiEnabled = (parts[0] === "enabled");
-                    connectivityWidget.wifiConnected = (parts[1] === "connected");
-                    connectivityWidget.btPowered = (parts[2] === "yes");
-                    connectivityWidget.btConnected = (parts[3] === "yes");
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 5000
-        repeat: true
-        running: true
-        onTriggered: {
-            if (!getNetBtProc.running) {
-                getNetBtProc.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: getMicProc
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                connectivityWidget.micMuted = data.trim().indexOf("[MUTED]") !== -1;
-            }
-        }
-    }
-
-    Process {
-        id: micWatcher
-        command: ["pactl", "subscribe"]
-        running: true
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: line => {
-                if (line.indexOf("source") !== -1 || line.indexOf("server") !== -1) {
-                    if (!getMicProc.running) {
-                        getMicProc.running = true;
-                    }
-                }
-            }
-        }
-    }
 
     height: 28
     width: connRow.implicitWidth + 10
@@ -143,9 +56,9 @@ Rectangle {
 
             VectorIcon {
                 anchors.centerIn: parent
-                name: connectivityWidget.wifiEnabled ? "wifi" : "wifi-off"
-                level: connectivityWidget.wifiConnected ? 3 : 1
-                color: connectivityWidget.wifiEnabled ? (connectivityWidget.wifiConnected ? "#89b4fa" : "#a6adc8") : "#6c7086"
+                name: WifiDaemon.enabled ? "wifi" : "wifi-off"
+                level: WifiDaemon.connected ? 3 : 1
+                color: WifiDaemon.enabled ? (WifiDaemon.connected ? "#89b4fa" : "#a6adc8") : "#6c7086"
                 size: 14
             }
 
@@ -154,7 +67,7 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: connectivityWidget.toggleWifi()
+                onClicked: WifiDaemon.toggle()
             }
         }
 
@@ -170,8 +83,8 @@ Rectangle {
 
             VectorIcon {
                 anchors.centerIn: parent
-                name: connectivityWidget.btPowered ? "bluetooth" : "bluetooth-off"
-                color: connectivityWidget.btPowered ? (connectivityWidget.btConnected ? "#89b4fa" : "#cba6f7") : "#6c7086"
+                name: BluetoothDaemon.powered ? "bluetooth" : "bluetooth-off"
+                color: BluetoothDaemon.powered ? (BluetoothDaemon.connected ? "#89b4fa" : "#cba6f7") : "#6c7086"
                 size: 14
             }
 
@@ -180,7 +93,7 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: connectivityWidget.toggleBluetooth()
+                onClicked: BluetoothDaemon.toggle()
             }
         }
 
@@ -197,8 +110,8 @@ Rectangle {
 
             VectorIcon {
                 anchors.centerIn: parent
-                name: connectivityWidget.micMuted ? "mic-off" : "mic"
-                color: connectivityWidget.micMuted ? "#f38ba8" : "#a6e3a1"
+                name: MicDaemon.muted ? "mic-off" : "mic"
+                color: MicDaemon.muted ? "#f38ba8" : "#a6e3a1"
                 size: 14
             }
 
@@ -207,7 +120,7 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: connectivityWidget.toggleMicMute()
+                onClicked: MicDaemon.toggleMute()
             }
         }
     }

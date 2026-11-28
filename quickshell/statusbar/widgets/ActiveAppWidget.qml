@@ -2,15 +2,48 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
+import "../../daemon/hyprland"
 
 Rectangle {
     id: activeAppWidget
 
-    required property string activeAppClass
+    readonly property string activeAppClass: HyprlandDaemon.activeAppClass
+    readonly property string resolvedIcon: getAppIcon(activeAppClass)
+
+    function resolveIconPath(iconName) {
+        if (!iconName || iconName.length === 0) return "";
+        if (iconName.startsWith("/") || iconName.startsWith("file://") || iconName.startsWith("image://")) {
+            return iconName;
+        }
+        var p = Quickshell.iconPath(iconName, true);
+        return p || "";
+    }
 
     function getAppIcon(appClass) {
         if (!appClass || appClass.length === 0) return "";
         var lower = appClass.toLowerCase();
+
+        // 1. Check DesktopEntries for exact desktop file / startupClass match
+        if (typeof DesktopEntries !== "undefined") {
+            var byId = DesktopEntries.byId(appClass) || DesktopEntries.byId(lower);
+            if (byId && byId.icon) {
+                var idIcon = resolveIconPath(byId.icon);
+                if (idIcon.length > 0) return idIcon;
+            }
+            if (DesktopEntries.applications) {
+                var apps = DesktopEntries.applications.values;
+                for (var i = 0; i < apps.length; i++) {
+                    var app = apps[i];
+                    if (!app || !app.icon) continue;
+                    var appId = (app.id || "").toLowerCase();
+                    var wmClass = (app.startupClass || "").toLowerCase();
+                    if (appId === lower || wmClass === lower) {
+                        var found = resolveIconPath(app.icon);
+                        if (found.length > 0) return found;
+                    }
+                }
+            }
+        }
 
         var iconMap = {
             "code-oss": "com.visualstudio.code.oss",
@@ -21,15 +54,15 @@ Rectangle {
         };
 
         if (iconMap[lower]) {
-            var mapped = Quickshell.iconPath(iconMap[lower]);
+            var mapped = Quickshell.iconPath(iconMap[lower], true);
             if (mapped) return mapped;
         }
 
-        var path = Quickshell.iconPath(lower);
+        var path = Quickshell.iconPath(lower, true);
         if (path) return path;
 
         if (lower !== appClass) {
-            path = Quickshell.iconPath(appClass);
+            path = Quickshell.iconPath(appClass, true);
             if (path) return path;
         }
 
@@ -81,12 +114,18 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
 
-        IconImage {
-            id: appIconItem
-            width: 16
-            height: 16
-            source: activeAppWidget.getAppIcon(activeAppWidget.activeAppClass)
-            visible: source.length > 0 && status === Image.Ready
+        Item {
+            id: appIconBox
+            Layout.preferredWidth: 16
+            Layout.preferredHeight: 16
+            visible: activeAppWidget.resolvedIcon.length > 0
+
+            IconImage {
+                anchors.fill: parent
+                width: 16
+                height: 16
+                source: activeAppWidget.resolvedIcon
+            }
         }
 
         Text {
@@ -94,7 +133,7 @@ Rectangle {
             color: "#cba6f7"
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
             font.pixelSize: 12
-            visible: !appIconItem.visible
+            visible: !appIconBox.visible
         }
 
         Text {

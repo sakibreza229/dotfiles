@@ -1,0 +1,5 @@
+singleton CpuDaemon 1.0 CpuDaemon.qml
+singleton RamDaemon 1.0 RamDaemon.qml
+singleton StorageDaemon 1.0 StorageDaemon.qml
+singleton NetworkDaemon 1.0 NetworkDaemon.qml
+singleton UptimeDaemon 1.0 UptimeDaemon.qml

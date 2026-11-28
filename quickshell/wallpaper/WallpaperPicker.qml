@@ -1,16 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
+import "../daemon/wallpaper"
 
 PanelWindow {
     id: picker
 
     property bool isOpen: false
-    property var wallpapers: []
     property int selectedIndex: 0
-    property string currentWallpaper: ""
-    property string picturesDir: "/home/sr/Pictures/Wallpapers"
+    readonly property var wallpapers: WallpaperDaemon.wallpapers
+    readonly property string currentWallpaper: WallpaperDaemon.currentWallpaper
 
     visible: isOpen || card.opacity > 0.01
     anchors {
@@ -23,18 +22,13 @@ PanelWindow {
     focusable: isOpen
     exclusiveZone: 0
 
-    function refreshWallpapers() {
-        if (!scanProc.running) {
-            picker._scanBuffer = [];
-            scanProc.running = true;
-        }
-    }
-
-    property var _scanBuffer: []
-
     function open() {
         isOpen = true;
-        refreshWallpapers();
+        WallpaperDaemon.refreshWallpapers();
+        if (currentWallpaper.length > 0) {
+            var idx = wallpapers.indexOf(currentWallpaper);
+            if (idx !== -1) selectedIndex = idx;
+        }
         keyHandler.forceActiveFocus();
     }
 
@@ -50,23 +44,7 @@ PanelWindow {
     function nextWallpaper() {
         if (wallpapers.length === 0) return;
         selectedIndex = (selectedIndex + 1) % wallpapers.length;
-        applyWallpaper(wallpapers[selectedIndex]);
-    }
-
-    function applyWallpaper(path) {
-        if (!path || path.length === 0) return;
-        currentWallpaper = path;
-
-        var escaped = path.replace(/'/g, "'\\''");
-        var cmd = "mkdir -p ~/.cache/quickshell && printf '%s' '" + escaped + "' > ~/.cache/quickshell/current_wallpaper; " +
-            "if command -v swww >/dev/null 2>&1 && pgrep -x swww-daemon >/dev/null 2>&1; then " +
-            "  swww img '" + escaped + "' --transition-type grow --transition-pos center --transition-duration 1.2 --transition-fps 60; " +
-            "elif command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then " +
-            "  plasma-apply-wallpaperimage '" + escaped + "'; " +
-            "elif command -v swaybg >/dev/null 2>&1; then " +
-            "  pkill -x swaybg || true; swaybg -i '" + escaped + "' -m fill & " +
-            "fi";
-        Quickshell.execDetached(["sh", "-c", cmd]);
+        WallpaperDaemon.applyWallpaper(wallpapers[selectedIndex]);
     }
 
     function selectAndApply(index) {
@@ -76,56 +54,7 @@ PanelWindow {
         if (wrapped !== selectedIndex) {
             selectedIndex = wrapped;
         }
-        applyWallpaper(wallpapers[wrapped]);
-    }
-
-    // Load last saved wallpaper on startup
-    Process {
-        id: loadSavedProc
-        command: ["sh", "-c", "cat ~/.cache/quickshell/current_wallpaper 2>/dev/null || true"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var p = data.trim();
-                if (p.length > 0) {
-                    picker.currentWallpaper = p;
-                }
-            }
-        }
-    }
-
-    // Scan wallpapers directory
-    Process {
-        id: scanProc
-        command: [
-            "sh", "-c",
-            "find '" + picker.picturesDir + "' -maxdepth 3 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) 2>/dev/null | sort"
-        ]
-        running: true
-        stdout: SplitParser {
-            splitMarker: "\n"
-            onRead: line => {
-                var p = line.trim();
-                if (p.length > 0) {
-                    picker._scanBuffer.push(p);
-                }
-            }
-        }
-        onExited: {
-            picker.wallpapers = picker._scanBuffer.slice();
-            if (picker.currentWallpaper.length > 0) {
-                var idx = picker.wallpapers.indexOf(picker.currentWallpaper);
-                if (idx !== -1) picker.selectedIndex = idx;
-            }
-        }
-    }
-
-    IpcHandler {
-        target: "wallpaper"
-        function toggle(): void { picker.toggle(); }
-        function open(): void { picker.open(); }
-        function close(): void { picker.close(); }
-        function next(): void { picker.nextWallpaper(); }
+        WallpaperDaemon.applyWallpaper(wallpapers[wrapped]);
     }
 
     // Click outside card to close
@@ -142,8 +71,8 @@ PanelWindow {
         width: 1040
         height: 340
         radius: 12
-        color: "#cc181825"
-        border.color: "#80313244"
+        color: "#4d181825"
+        border.color: "#33cdd6f4"
         border.width: 1
 
         opacity: picker.isOpen ? 1.0 : 0.0

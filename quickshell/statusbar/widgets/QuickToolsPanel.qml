@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 
@@ -8,7 +7,6 @@ PanelWindow {
 
     property bool isOpen: false
     property var screenRef: null
-    property string wallpaperSource: ""
     property real anchorX: 12
     property var toolsModel: []
     property var pinnedIds: ["clipboard", "emoji"]
@@ -70,48 +68,6 @@ PanelWindow {
         anchors.fill: parent
         enabled: quickToolsPanel.isOpen
         onClicked: quickToolsPanel.close()
-    }
-
-    // Rounded-corner frosted-glass blur matching statusbar
-    Item {
-        id: panelBlurSourceBox
-        anchors.fill: card
-        visible: false
-        clip: true
-        layer.enabled: true
-
-        Image {
-            x: -card.x
-            y: -card.y
-            width: quickToolsPanel.screen ? quickToolsPanel.screen.width : 1920
-            height: quickToolsPanel.screen ? quickToolsPanel.screen.height : 1080
-            source: quickToolsPanel.wallpaperSource
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-    }
-
-    Rectangle {
-        id: panelBlurMask
-        anchors.fill: card
-        radius: 10
-        visible: false
-        layer.enabled: true
-    }
-
-    MultiEffect {
-        anchors.fill: card
-        source: panelBlurSourceBox
-        visible: quickToolsPanel.wallpaperSource.length > 0 && card.opacity > 0.01
-        opacity: card.opacity
-        scale: card.scale
-        transformOrigin: Item.TopLeft
-        blurEnabled: true
-        blur: 1.0
-        blurMax: 64
-        autoPaddingEnabled: false
-        maskEnabled: true
-        maskSource: panelBlurMask
     }
 
     // Floating Quick Tools Grid Panel (anchored directly below QuickToolsWidget)
