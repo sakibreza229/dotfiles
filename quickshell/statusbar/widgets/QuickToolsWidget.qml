@@ -67,6 +67,28 @@ Rectangle {
         onPinToggled: toolId => quickToolsWidget.togglePinnedTool(toolId)
     }
 
+    readonly property bool anyHovered: moreHover.hovered || quickToolsPanel.cardHovered
+
+    onAnyHoveredChanged: {
+        if (anyHovered) {
+            closeTimer.stop();
+            quickToolsPanel.open();
+        } else {
+            closeTimer.restart();
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            if (!quickToolsWidget.anyHovered) {
+                quickToolsPanel.close();
+            }
+        }
+    }
+
     height: 28
     width: toolsRow.implicitWidth + 10
     radius: 6
@@ -112,29 +134,25 @@ Rectangle {
             }
         }
 
-        // More Tools Toggle (Grid-Plus) — opens QuickToolsPanel
+        // More Tools Indicator (Grid-Plus, opens QuickToolsPanel on hover)
         Rectangle {
             width: 20
             height: 20
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: (moreMouse.containsMouse || quickToolsPanel.isOpen) ? "#80313244" : "transparent"
+            color: (moreHover.hovered || quickToolsPanel.isOpen) ? "#80313244" : "transparent"
 
             Behavior on color { ColorAnimation { duration: 100 } }
+
+            HoverHandler {
+                id: moreHover
+            }
 
             VectorIcon {
                 anchors.centerIn: parent
                 name: "grid-plus"
                 color: quickToolsPanel.isOpen ? "#89b4fa" : "#a6adc8"
                 size: 13
-            }
-
-            MouseArea {
-                id: moreMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: quickToolsPanel.toggle()
             }
         }
     }

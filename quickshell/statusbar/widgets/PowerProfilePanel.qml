@@ -11,6 +11,7 @@ PanelWindow {
     property string wallpaperSource: ""
     property real anchorX: 12
     property string activeProfile: "balanced"
+    readonly property bool cardHovered: cardHover.hovered
 
     signal profileSelected(string profileId)
 
@@ -29,12 +30,11 @@ PanelWindow {
         right: true
     }
     color: "transparent"
-    focusable: isOpen
+    focusable: false
     exclusiveZone: 0
 
     function open() {
         isOpen = true;
-        keyHandler.forceActiveFocus();
     }
 
     function close() {
@@ -116,14 +116,8 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-        MouseArea {
-            anchors.fill: parent
-        }
-
-        Item {
-            id: keyHandler
-            focus: powerProfilePanel.isOpen
-            Keys.onEscapePressed: powerProfilePanel.close()
+        HoverHandler {
+            id: cardHover
         }
 
         ColumnLayout {

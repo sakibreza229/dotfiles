@@ -52,6 +52,28 @@ PanelWindow {
         onProfileSelected: profileId => systemControlsWidget.setPowerProfile(profileId)
     }
 
+    readonly property bool anyBatteryHovered: systemControlsWidget.batteryHovered || powerProfilePanel.cardHovered
+
+    onAnyBatteryHoveredChanged: {
+        if (anyBatteryHovered) {
+            powerProfileCloseTimer.stop();
+            powerProfilePanel.open();
+        } else {
+            powerProfileCloseTimer.restart();
+        }
+    }
+
+    Timer {
+        id: powerProfileCloseTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            if (!root.anyBatteryHovered) {
+                powerProfilePanel.close();
+            }
+        }
+    }
+
     Process {
         id: initWindowProc
         command: ["hyprctl", "activewindow", "-j"]
@@ -170,12 +192,12 @@ PanelWindow {
             SystemTrayWidget {
                 id: systemTrayWidget
             }
-
-            QuickToolsWidget {
-                id: quickToolsWidget
+            
+            PerformanceWidget {
+                id: performanceWidget
                 screenRef: root.screen
                 wallpaperSource: root.wallpaperSource
-                panelAnchorX: leftSection.x + quickToolsWidget.x + root.margins.left
+                panelAnchorX: leftSection.x + performanceWidget.x + root.margins.left
             }
         }
 
@@ -199,20 +221,15 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
 
-            ConnectivityWidget {
-                expanded: root.activeExpandedGroup === "connectivity"
-                onToggleRequested: root.toggleExpandedGroup("connectivity")
+            QuickToolsWidget {
+                id: quickToolsWidget
+                screenRef: root.screen
+                wallpaperSource: root.wallpaperSource
+                panelAnchorX: rightSection.x + quickToolsWidget.x + root.margins.left
             }
-            PerformanceWidget {
-                expanded: root.activeExpandedGroup === "perf"
-                onToggleRequested: root.toggleExpandedGroup("perf")
-            }
+            ConnectivityWidget {}
             SystemControlsWidget {
                 id: systemControlsWidget
-                onBatteryClicked: {
-                    powerProfilePanel.anchorX = rightSection.x + systemControlsWidget.x + systemControlsWidget.width + root.margins.left;
-                    powerProfilePanel.toggle();
-                }
             }
             NotificationButton {}
             PowerButton {}

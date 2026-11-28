@@ -6,7 +6,6 @@ Rectangle {
     id: connectivityWidget
 
     property bool expanded: false
-    signal toggleRequested()
     property bool wifiEnabled: true
     property bool wifiConnected: false
     property bool btPowered: false
@@ -112,14 +111,14 @@ Rectangle {
             height: 18
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: connChevronMouse.containsMouse ? "#313244" : "transparent"
+            color: (connChevronMouse.containsMouse || connectivityWidget.expanded) ? "#80313244" : "transparent"
 
             Behavior on color { ColorAnimation { duration: 100 } }
 
             VectorIcon {
                 anchors.centerIn: parent
                 name: connectivityWidget.expanded ? "chevron-right" : "chevron-left"
-                color: "#a6adc8"
+                color: connectivityWidget.expanded ? "#89b4fa" : "#a6adc8"
                 size: 12
             }
 
@@ -128,7 +127,7 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: connectivityWidget.toggleRequested()
+                onClicked: connectivityWidget.expanded = !connectivityWidget.expanded
             }
         }
 

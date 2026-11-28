@@ -48,6 +48,22 @@ Canvas {
             ctx.stroke();
             break;
 
+        case "chevron-down":
+            ctx.beginPath();
+            ctx.moveTo(3.5, 6);
+            ctx.lineTo(8, 10.5);
+            ctx.lineTo(12.5, 6);
+            ctx.stroke();
+            break;
+
+        case "chevron-up":
+            ctx.beginPath();
+            ctx.moveTo(3.5, 10);
+            ctx.lineTo(8, 5.5);
+            ctx.lineTo(12.5, 10);
+            ctx.stroke();
+            break;
+
         case "wifi":
             ctx.beginPath();
             ctx.arc(8, 12.5, 1.1, 0, Math.PI * 2);

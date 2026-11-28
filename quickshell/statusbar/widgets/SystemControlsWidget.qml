@@ -13,8 +13,7 @@ Rectangle {
     property int batteryPct: 100
     property string batteryStatus: "Unknown"
     property string powerProfile: "balanced"
-
-    signal batteryClicked()
+    readonly property bool batteryHovered: batteryHover.hovered
 
     // Color strictly follows charge level: green (>50%), yellow (21-50%), red (<=20%)
     readonly property color batteryAccent: batteryPct > 50
@@ -180,7 +179,7 @@ Rectangle {
         // Brightness Controller (slider reveals on hover)
         Item {
             id: brightSection
-            height: 20
+            height: 28
             width: brightRow.implicitWidth
             anchors.verticalCenter: parent.verticalCenter
 
@@ -258,9 +257,11 @@ Rectangle {
             }
 
             WheelHandler {
+                acceptedDevices: PointerDevice.AllPointerTypes
                 onWheel: event => {
-                    if (event.angleDelta.y > 0) systemControlsWidget.stepBrightness(5);
-                    else if (event.angleDelta.y < 0) systemControlsWidget.stepBrightness(-5);
+                    var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+                    if (dy > 0) systemControlsWidget.stepBrightness(5);
+                    else if (dy < 0) systemControlsWidget.stepBrightness(-5);
                 }
             }
         }
@@ -275,7 +276,7 @@ Rectangle {
         // Volume Controller (slider reveals on hover)
         Item {
             id: volSection
-            height: 20
+            height: 28
             width: volRow.implicitWidth
             anchors.verticalCenter: parent.verticalCenter
 
@@ -372,9 +373,11 @@ Rectangle {
             }
 
             WheelHandler {
+                acceptedDevices: PointerDevice.AllPointerTypes
                 onWheel: event => {
-                    if (event.angleDelta.y > 0) systemControlsWidget.stepAudioVolume(5);
-                    else if (event.angleDelta.y < 0) systemControlsWidget.stepAudioVolume(-5);
+                    var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+                    if (dy > 0) systemControlsWidget.stepAudioVolume(5);
+                    else if (dy < 0) systemControlsWidget.stepAudioVolume(-5);
                 }
             }
         }
@@ -472,12 +475,6 @@ Rectangle {
                     font.pixelSize: 11
                     font.weight: Font.Medium
                 }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: systemControlsWidget.batteryClicked()
             }
         }
     }
