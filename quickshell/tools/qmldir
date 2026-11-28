@@ -1,0 +1,2 @@
+singleton ClipboardTool 1.0 ClipboardTool.qml
+singleton ScreenshotTool 1.0 ScreenshotTool.qml

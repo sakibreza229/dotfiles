@@ -1,9 +1,11 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import "../statusbar/widgets"
+import "../daemon/theme"
 
 PanelWindow {
     id: launcher
@@ -136,8 +138,8 @@ PanelWindow {
         width: 520
         height: 460
         radius: 12
-        color: "#4d181825"
-        border.color: "#33cdd6f4"
+        color: ThemeDaemon.bgBase
+        border.color: ThemeDaemon.border
         border.width: 1
 
         // Prevent clicks inside card from closing
@@ -171,7 +173,7 @@ PanelWindow {
                         onPaint: {
                             var ctx = getContext("2d");
                             ctx.reset();
-                            ctx.strokeStyle = "#89b4fa";
+                            ctx.strokeStyle = ThemeDaemon.accent;
                             ctx.lineWidth = 1.6;
                             ctx.lineCap = "round";
                             ctx.beginPath();
@@ -191,7 +193,7 @@ PanelWindow {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Search apps or type > for settings..."
-                            color: "#6c7086"
+                            color: ThemeDaemon.textMuted
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 13
                             visible: searchInput.text.length === 0
@@ -201,8 +203,8 @@ PanelWindow {
                             id: searchInput
                             anchors.fill: parent
                             verticalAlignment: TextInput.AlignVCenter
-                            color: "#cdd6f4"
-                            selectionColor: "#89b4fa"
+                            color: ThemeDaemon.textBody
+                            selectionColor: ThemeDaemon.accent
                             selectedTextColor: "#11111b"
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 13
@@ -243,7 +245,7 @@ PanelWindow {
                     Text {
                         visible: launcher.filteredItems.length > 0
                         text: launcher.filteredItems.length + (launcher.isCommandMode ? " settings" : " apps")
-                        color: launcher.isCommandMode ? "#cba6f7" : "#6c7086"
+                        color: launcher.isCommandMode ? ThemeDaemon.accentSecondary : ThemeDaemon.textMuted
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 11
                     }
@@ -259,6 +261,18 @@ PanelWindow {
                 spacing: 4
                 model: launcher.filteredItems
 
+                ScrollBar.vertical: ScrollBar {
+                    id: vScrollBar
+                    width: 6
+                    policy: appList.contentHeight > appList.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                    contentItem: Rectangle {
+                        implicitWidth: 4
+                        radius: 2
+                        color: vScrollBar.pressed ? ThemeDaemon.accent : (vScrollBar.hovered ? "#7f849c" : "#585b70")
+                    }
+                    background: Item {}
+                }
+
                 delegate: Rectangle {
                     id: appItem
                     required property var modelData
@@ -266,7 +280,7 @@ PanelWindow {
 
                     readonly property bool isSelected: index === launcher.selectedIndex
 
-                    width: appList.width
+                    width: appList.width - (appList.contentHeight > appList.height ? 8 : 0)
                     height: 46
                     radius: 8
                     color: isSelected
@@ -316,7 +330,7 @@ PanelWindow {
                             VectorIcon {
                                 anchors.centerIn: parent
                                 name: launcher.isCommandMode ? (appItem.modelData.icon || "cpu") : "cpu"
-                                color: "#cba6f7"
+                                color: ThemeDaemon.accentSecondary
                                 size: 14
                             }
                         }
@@ -326,13 +340,13 @@ PanelWindow {
                             Layout.preferredWidth: 24
                             Layout.preferredHeight: 24
                             radius: 6
-                            color: "#313244"
+                            color: ThemeDaemon.bgTrack
                             visible: !launcher.isCommandMode && !appIconBox.visible
 
                             Text {
                                 anchors.centerIn: parent
                                 text: (appItem.modelData.name || "?").charAt(0).toUpperCase()
-                                color: "#89b4fa"
+                                color: ThemeDaemon.accent
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -346,7 +360,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: launcher.isCommandMode ? (appItem.modelData.title || "") : (appItem.modelData.name || "Unknown")
-                                color: appItem.isSelected ? (launcher.isCommandMode ? "#cba6f7" : "#89b4fa") : "#cdd6f4"
+                                color: appItem.isSelected ? (launcher.isCommandMode ? ThemeDaemon.accentSecondary : ThemeDaemon.accent) : ThemeDaemon.textBody
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -359,7 +373,7 @@ PanelWindow {
                                 text: launcher.isCommandMode
                                     ? (appItem.modelData.description || "")
                                     : (appItem.modelData.genericName || appItem.modelData.comment || "")
-                                color: "#a6adc8"
+                                color: ThemeDaemon.textSecondary
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
@@ -372,13 +386,13 @@ PanelWindow {
                             Layout.preferredHeight: 20
                             Layout.preferredWidth: catText.implicitWidth + 12
                             radius: 5
-                            color: "#313244"
+                            color: ThemeDaemon.bgTrack
 
                             Text {
                                 id: catText
                                 anchors.centerIn: parent
                                 text: launcher.isCommandMode ? (appItem.modelData.category || "") : ""
-                                color: "#a6adc8"
+                                color: ThemeDaemon.textSecondary
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 10
                             }
@@ -400,7 +414,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     visible: launcher.filteredItems.length === 0
                     text: launcher.isCommandMode ? "No matching settings" : "No matching applications"
-                    color: "#6c7086"
+                    color: ThemeDaemon.textMuted
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 12
                 }

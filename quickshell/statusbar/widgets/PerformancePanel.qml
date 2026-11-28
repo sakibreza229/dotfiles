@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "../../daemon/theme"
 
 PanelWindow {
     id: perfPanel
@@ -53,8 +54,8 @@ PanelWindow {
         width: 245
         height: listCol.implicitHeight + 20
         radius: 10
-        color: "#4d181825"
-        border.color: "#33cdd6f4"
+        color: ThemeDaemon.bgBase
+        border.color: ThemeDaemon.border
         border.width: 1
 
         opacity: perfPanel.isOpen ? 1.0 : 0.0
@@ -93,7 +94,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
                     radius: 6
-                    color: rowMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+                    color: rowMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
                     Behavior on color { ColorAnimation { duration: 100 } }
 

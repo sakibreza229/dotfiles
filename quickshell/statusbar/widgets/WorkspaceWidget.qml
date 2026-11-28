@@ -1,5 +1,6 @@
 import QtQuick
 import "../../daemon/hyprland"
+import "../../daemon/theme"
 
 Rectangle {
     id: workspaceWidget
@@ -7,7 +8,7 @@ Rectangle {
     height: 28
     width: wsRow.implicitWidth + 14
     radius: 6
-    color: "#4d1e1e2e"
+    color: ThemeDaemon.bgPill
 
     Row {
         id: wsRow
@@ -21,38 +22,38 @@ Rectangle {
                 id: wsButton
                 required property int modelData
                 readonly property bool isActive: HyprlandDaemon.currentWsId === modelData
+                readonly property bool hasWindows: HyprlandDaemon.occupiedWorkspaces[modelData] === true
 
                 width: 18
                 height: 22
 
-                // Ring indicator
+                // Ring indicator (constant size, color-only active/hover states)
                 Rectangle {
                     anchors.centerIn: parent
-                    width: wsButton.isActive ? 16 : 14
-                    height: wsButton.isActive ? 16 : 14
-                    radius: width / 2
+                    width: 14
+                    height: 14
+                    radius: 7
                     color: "transparent"
-                    border.width: wsButton.isActive ? 1.5 : 1.2
+                    border.width: 1.4
                     border.color: wsButton.isActive
-                        ? "#89b4fa"
-                        : (wsMouse.containsMouse ? "#a6adc8" : "#585b70")
+                        ? ThemeDaemon.accent
+                        : (wsMouse.containsMouse ? ThemeDaemon.textBody : "#80cdd6f4")
 
-                    Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                    // Inner dot for active workspace
+                    // Inner dot for active or occupied workspace
                     Rectangle {
                         anchors.centerIn: parent
-                        width: wsButton.isActive ? 6 : 0
-                        height: wsButton.isActive ? 6 : 0
+                        width: (wsButton.isActive || wsButton.hasWindows) ? 6 : 0
+                        height: (wsButton.isActive || wsButton.hasWindows) ? 6 : 0
                         radius: width / 2
-                        color: "#89b4fa"
-                        opacity: wsButton.isActive ? 1 : 0
+                        color: wsButton.isActive ? ThemeDaemon.accent : "#80cdd6f4"
+                        opacity: (wsButton.isActive || wsButton.hasWindows) ? 1 : 0
 
                         Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                         Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                         Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
                     }
                 }
 

@@ -10,10 +10,37 @@ Scope {
     property int currentWsId: 1
     property string activeTitle: ""
     property string activeAppClass: ""
+    property var occupiedWorkspaces: ({})
 
     function switchWorkspace(id) {
         Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + id + " })"]);
         Quickshell.execDetached(["hyprctl", "dispatch", "workspace", String(id)]);
+    }
+
+    function refreshWorkspaces() {
+        if (!workspacesProc.running) {
+            workspacesProc.running = true;
+        }
+    }
+
+    Process {
+        id: workspacesProc
+        command: ["hyprctl", "workspaces", "-j"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var list = JSON.parse(text);
+                    var map = {};
+                    for (var i = 0; i < list.length; i++) {
+                        if (list[i].id > 0 && list[i].windows > 0) {
+                            map[list[i].id] = true;
+                        }
+                    }
+                    hyprDaemon.occupiedWorkspaces = map;
+                } catch(e) {}
+            }
+        }
     }
 
     Process {
@@ -43,6 +70,11 @@ Scope {
                 if (str.startsWith("workspace>>")) {
                     var ws = parseInt(str.substring(11));
                     if (!isNaN(ws) && ws > 0) hyprDaemon.currentWsId = ws;
+                    hyprDaemon.refreshWorkspaces();
+                } else if (str.startsWith("openwindow>>") || str.startsWith("closewindow>>")
+                        || str.startsWith("movewindow>>") || str.startsWith("createworkspace>>")
+                        || str.startsWith("destroyworkspace>>")) {
+                    hyprDaemon.refreshWorkspaces();
                 } else if (str.startsWith("activewindow>>")) {
                     var rest = str.substring(14);
                     var comma = rest.indexOf(",");

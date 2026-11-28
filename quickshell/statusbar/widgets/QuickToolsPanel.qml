@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "../../daemon/theme"
 
 PanelWindow {
     id: quickToolsPanel
@@ -80,8 +81,8 @@ PanelWindow {
         width: 340
         height: Math.min(360, gridCol.implicitHeight + 20)
         radius: 10
-        color: "#4d181825"
-        border.color: "#33cdd6f4"
+        color: ThemeDaemon.bgBase
+        border.color: ThemeDaemon.border
         border.width: 1
 
         opacity: quickToolsPanel.isOpen ? 1.0 : 0.0
@@ -142,7 +143,7 @@ PanelWindow {
                         width: Math.floor((gridCol.width - 12) / 4)
                         height: 60
                         radius: 8
-                        color: pinnedMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+                        color: pinnedMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
                         Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -155,7 +156,7 @@ PanelWindow {
                             width: 5
                             height: 5
                             radius: 2.5
-                            color: "#89b4fa"
+                            color: ThemeDaemon.accent
                         }
 
                         ColumnLayout {
@@ -205,7 +206,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: "#33cdd6f4"
+                color: ThemeDaemon.border
                 visible: quickToolsPanel.pinnedTools.length > 0 && quickToolsPanel.unpinnedTools.length > 0
             }
 
@@ -230,7 +231,7 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.margins: 2
                         radius: 8
-                        color: unpinnedMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+                        color: unpinnedMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
                         Behavior on color { ColorAnimation { duration: 100 } }
 

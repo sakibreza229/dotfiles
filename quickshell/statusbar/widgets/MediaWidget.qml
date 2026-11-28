@@ -1,5 +1,7 @@
 import QtQuick
+import Quickshell
 import Quickshell.Services.Mpris
+import "../../daemon/theme"
 
 Rectangle {
     id: mediaWidget
@@ -22,10 +24,64 @@ Rectangle {
 
     readonly property bool hasMedia: activePlayer != null && (activePlayer.trackTitle || activePlayer.trackArtist)
 
+    function resolveIconPath(iconName) {
+        if (!iconName || iconName.length === 0) return "";
+        if (iconName.startsWith("/") || iconName.startsWith("file://") || iconName.startsWith("image://")) {
+            return iconName;
+        }
+        return Quickshell.iconPath(iconName, true) || "";
+    }
+
+    function resolvePlayerIcon(player) {
+        if (!player) return "";
+        var candidates = [];
+        if (player.desktopEntry) candidates.push(player.desktopEntry);
+        if (player.identity) candidates.push(player.identity);
+
+        for (var c = 0; c < candidates.length; c++) {
+            var raw = candidates[c];
+            var lower = raw.toLowerCase();
+
+            if (typeof DesktopEntries !== "undefined") {
+                var byId = DesktopEntries.byId(raw) || DesktopEntries.byId(lower);
+                if (byId && byId.icon) {
+                    var p = resolveIconPath(byId.icon);
+                    if (p.length > 0) return p;
+                }
+                if (DesktopEntries.applications) {
+                    var apps = DesktopEntries.applications.values;
+                    for (var i = 0; i < apps.length; i++) {
+                        var app = apps[i];
+                        if (!app || !app.icon) continue;
+                        var appId = (app.id || "").toLowerCase();
+                        var wmClass = (app.startupClass || "").toLowerCase();
+                        var appName = (app.name || "").toLowerCase();
+                        if (appId === lower || wmClass === lower || appName === lower) {
+                            var found = resolveIconPath(app.icon);
+                            if (found.length > 0) return found;
+                        }
+                    }
+                }
+            }
+
+            var direct = Quickshell.iconPath(lower, true);
+            if (direct) return direct;
+
+            var parts = lower.split(/\s+/);
+            if (parts.length > 1) {
+                var lastWord = Quickshell.iconPath(parts[parts.length - 1], true);
+                if (lastWord) return lastWord;
+            }
+        }
+        return "";
+    }
+
+    readonly property string playerIcon: resolvePlayerIcon(activePlayer)
+
     height: 28
     width: mediaWidget.hasMedia ? (mediaRow.implicitWidth + 12) : 28
     radius: 6
-    color: (mediaWidget.hasMedia && mediaHover.hovered) ? "#80262738" : "#4d1e1e2e"
+    color: (mediaWidget.hasMedia && mediaHover.hovered) ? "#80262738" : ThemeDaemon.bgPill
 
     Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
     Behavior on color { ColorAnimation { duration: 120 } }
@@ -39,23 +95,20 @@ Rectangle {
         anchors.centerIn: parent
         spacing: mediaWidget.hasMedia ? 5 : 0
 
-        // Music / Cava Equalizer Indicator (visible when NOT hovered or when no media is active)
+        // Music / Cava Equalizer / Active App Icon Indicator
         Rectangle {
             readonly property bool isPlaying: mediaWidget.hasMedia && mediaWidget.activePlayer != null && mediaWidget.activePlayer.isPlaying
+            readonly property bool showAppIcon: mediaWidget.hasMedia && (!isPlaying || mediaHover.hovered)
 
-            width: (mediaWidget.hasMedia && mediaHover.hovered) ? 0 : 16
+            width: 16
             height: 18
             clip: true
             color: "transparent"
             anchors.verticalCenter: parent.verticalCenter
-            opacity: (mediaWidget.hasMedia && mediaHover.hovered) ? 0 : 1
 
-            Behavior on width { NumberAnimation { duration: 150 } }
-            Behavior on opacity { NumberAnimation { duration: 150 } }
-
-            // Cava-style animated bars when playing
+            // Cava-style animated bars when playing and not hovered
             Row {
-                visible: parent.isPlaying
+                visible: parent.isPlaying && !mediaHover.hovered
                 anchors.centerIn: parent
                 height: 12
                 spacing: 2
@@ -73,7 +126,7 @@ Rectangle {
                         width: 2
                         height: modelData.minH
                         radius: 1
-                        color: "#a6e3a1"
+                        color: ThemeDaemon.accentGreen
                         anchors.bottom: parent.bottom
 
                         SequentialAnimation on height {
@@ -96,12 +149,25 @@ Rectangle {
                 }
             }
 
-            // Static icon when paused or no media is active
-            VectorIcon {
-                visible: !parent.isPlaying
+            // Active media app icon when paused or hovered
+            Image {
+                visible: parent.showAppIcon && mediaWidget.playerIcon.length > 0
                 anchors.centerIn: parent
-                name: !mediaWidget.hasMedia ? "music" : "play"
-                color: mediaWidget.hasMedia ? "#a6e3a1" : "#6c7086"
+                width: 14
+                height: 14
+                source: mediaWidget.playerIcon
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(16, 16)
+                smooth: true
+                asynchronous: true
+            }
+
+            // Fallback / Inactive icon
+            VectorIcon {
+                visible: !mediaWidget.hasMedia || (parent.showAppIcon && mediaWidget.playerIcon.length === 0)
+                anchors.centerIn: parent
+                name: "music"
+                color: mediaWidget.hasMedia ? ThemeDaemon.accentGreen : ThemeDaemon.textMuted
                 size: 13
             }
         }
@@ -191,14 +257,14 @@ Rectangle {
                 height: 18
                 radius: 3
                 anchors.verticalCenter: parent.verticalCenter
-                color: prevMouse.containsMouse ? "#313244" : "transparent"
+                color: prevMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
 
                 Behavior on color { ColorAnimation { duration: 100 } }
 
                 VectorIcon {
                     anchors.centerIn: parent
                     name: "prev"
-                    color: prevMouse.containsMouse ? "#cdd6f4" : "#a6adc8"
+                    color: prevMouse.containsMouse ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
                     size: 11
                 }
 
@@ -221,14 +287,14 @@ Rectangle {
                 height: 18
                 radius: 3
                 anchors.verticalCenter: parent.verticalCenter
-                color: playMouse.containsMouse ? "#313244" : "transparent"
+                color: playMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
 
                 Behavior on color { ColorAnimation { duration: 100 } }
 
                 VectorIcon {
                     anchors.centerIn: parent
                     name: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? "pause" : "play"
-                    color: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? "#a6e3a1" : "#89b4fa"
+                    color: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? ThemeDaemon.accentGreen : ThemeDaemon.accent
                     size: 11
                 }
 
@@ -251,14 +317,14 @@ Rectangle {
                 height: 18
                 radius: 3
                 anchors.verticalCenter: parent.verticalCenter
-                color: nextMouse.containsMouse ? "#313244" : "transparent"
+                color: nextMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
 
                 Behavior on color { ColorAnimation { duration: 100 } }
 
                 VectorIcon {
                     anchors.centerIn: parent
                     name: "next"
-                    color: nextMouse.containsMouse ? "#cdd6f4" : "#a6adc8"
+                    color: nextMouse.containsMouse ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
                     size: 11
                 }
 

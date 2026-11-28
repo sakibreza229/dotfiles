@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../daemon/wallpaper"
+import "../daemon/theme"
 
 PanelWindow {
     id: picker
@@ -71,8 +72,8 @@ PanelWindow {
         width: 1040
         height: 340
         radius: 12
-        color: "#4d181825"
-        border.color: "#33cdd6f4"
+        color: ThemeDaemon.bgBase
+        border.color: ThemeDaemon.border
         border.width: 1
 
         opacity: picker.isOpen ? 1.0 : 0.0
@@ -111,7 +112,7 @@ PanelWindow {
 
                 Text {
                     text: "Wallpapers"
-                    color: "#cdd6f4"
+                    color: ThemeDaemon.textBody
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 14
                     font.bold: true
@@ -127,7 +128,7 @@ PanelWindow {
                         id: countLabel
                         anchors.centerIn: parent
                         text: picker.wallpapers.length + " found"
-                        color: "#89b4fa"
+                        color: ThemeDaemon.accent
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 10
                     }
@@ -147,7 +148,7 @@ PanelWindow {
                         id: randLabel
                         anchors.centerIn: parent
                         text: "Random"
-                        color: "#cba6f7"
+                        color: ThemeDaemon.accentSecondary
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 11
                         font.bold: true
@@ -179,7 +180,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         text: "✕"
-                        color: closeMouse.containsMouse ? "#f38ba8" : "#a6adc8"
+                        color: closeMouse.containsMouse ? ThemeDaemon.accentRed : ThemeDaemon.textSecondary
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 12
                     }
@@ -272,7 +273,7 @@ PanelWindow {
                                 radius: 10
                                 color: "transparent"
                                 border.width: slide.isSelected ? 2 : (slide.isCurrent ? 1.5 : 0)
-                                border.color: slide.isSelected ? "#89b4fa" : "#a6e3a1"
+                                border.color: slide.isSelected ? ThemeDaemon.accent : ThemeDaemon.accentGreen
                             }
 
                             MouseArea {

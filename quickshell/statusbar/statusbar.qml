@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../daemon/system"
 import "widgets"
+import "../daemon/theme"
 
 PanelWindow {
     id: root
@@ -33,6 +34,10 @@ PanelWindow {
 
     function toggleExpandedGroup(name) {
         activeExpandedGroup = (activeExpandedGroup === name) ? "" : name;
+    }
+
+    NotificationPanel {
+        id: notificationPanel
     }
 
     PowerProfilePanel {
@@ -69,8 +74,8 @@ PanelWindow {
         id: barBackground
         anchors.fill: parent
         radius: 10
-        color: "#4d181825"
-        border.color: "#33cdd6f4"
+        color: ThemeDaemon.bgBase
+        border.color: ThemeDaemon.border
         border.width: 1
 
         HoverHandler {
@@ -138,7 +143,9 @@ PanelWindow {
             SystemControlsWidget {
                 id: systemControlsWidget
             }
-            NotificationButton {}
+            NotificationButton {
+                panel: notificationPanel
+            }
             PowerButton {}
         }
     }

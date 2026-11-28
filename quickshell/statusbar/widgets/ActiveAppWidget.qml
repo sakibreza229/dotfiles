@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import "../../daemon/hyprland"
+import "../../daemon/theme"
 
 Rectangle {
     id: activeAppWidget
@@ -107,7 +108,7 @@ Rectangle {
     height: 28
     width: appRow.implicitWidth + 14
     radius: 6
-    color: "#4d1e1e2e"
+    color: ThemeDaemon.bgPill
 
     RowLayout {
         id: appRow
@@ -130,7 +131,7 @@ Rectangle {
 
         Text {
             text: "󱂬"
-            color: "#cba6f7"
+            color: ThemeDaemon.accentSecondary
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
             font.pixelSize: 12
             visible: !appIconBox.visible

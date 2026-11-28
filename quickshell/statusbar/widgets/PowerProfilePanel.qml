@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "../../daemon/theme"
 
 PanelWindow {
     id: powerProfilePanel
@@ -14,9 +15,9 @@ PanelWindow {
     signal profileSelected(string profileId)
 
     readonly property var profiles: [
-        { id: "performance", name: "Performance", icon: "flame",   color: "#f38ba8" },
-        { id: "balanced",    name: "Balanced",    icon: "balance", color: "#89b4fa" },
-        { id: "power-saver", name: "Power Saver", icon: "leaf",    color: "#a6e3a1" }
+        { id: "performance", name: "Performance", icon: "flame",   color: ThemeDaemon.accentRed },
+        { id: "balanced",    name: "Balanced",    icon: "balance", color: ThemeDaemon.accent },
+        { id: "power-saver", name: "Power Saver", icon: "leaf",    color: ThemeDaemon.accentGreen }
     ]
 
     screen: screenRef
@@ -61,8 +62,8 @@ PanelWindow {
         width: 210
         height: listCol.implicitHeight + 20
         radius: 10
-        color: "#4d181825"
-        border.color: "#33cdd6f4"
+        color: ThemeDaemon.bgBase
+        border.color: ThemeDaemon.border
         border.width: 1
 
         opacity: powerProfilePanel.isOpen ? 1.0 : 0.0
@@ -103,8 +104,8 @@ PanelWindow {
                     Layout.preferredHeight: 34
                     radius: 6
                     color: rowItem.isActive
-                        ? "#80313244"
-                        : (rowMouse.containsMouse ? "#66313244" : "#4d1e1e2e")
+                        ? ThemeDaemon.bgHover
+                        : (rowMouse.containsMouse ? ThemeDaemon.bgHoverSoft : ThemeDaemon.bgPill)
 
                     Behavior on color { ColorAnimation { duration: 100 } }
 

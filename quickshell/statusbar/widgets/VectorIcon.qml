@@ -64,6 +64,46 @@ Canvas {
             ctx.stroke();
             break;
 
+        case "ethernet":
+            ctx.beginPath();
+            // vertical cable line
+            ctx.moveTo(8, 2.5); ctx.lineTo(8, 5.5);
+            // top connector bar
+            ctx.moveTo(4.5, 5.5); ctx.lineTo(11.5, 5.5);
+            // left and right legs
+            ctx.moveTo(4.5, 5.5); ctx.lineTo(4.5, 9.0);
+            ctx.moveTo(11.5, 5.5); ctx.lineTo(11.5, 9.0);
+            // bottom connector
+            ctx.moveTo(3.5, 9.0); ctx.lineTo(12.5, 9.0);
+            ctx.moveTo(3.5, 9.0); ctx.lineTo(3.5, 12.0);
+            ctx.moveTo(12.5, 9.0); ctx.lineTo(12.5, 12.0);
+            ctx.moveTo(3.5, 12.0); ctx.lineTo(12.5, 12.0);
+            // pin lines inside plug
+            ctx.moveTo(5.5, 9.0); ctx.lineTo(5.5, 11.5);
+            ctx.moveTo(7.0, 9.0); ctx.lineTo(7.0, 11.5);
+            ctx.moveTo(9.0, 9.0); ctx.lineTo(9.0, 11.5);
+            ctx.moveTo(10.5, 9.0); ctx.lineTo(10.5, 11.5);
+            ctx.stroke();
+            break;
+
+        case "ethernet-off":
+            // same but with a diagonal strike-through
+            ctx.beginPath();
+            ctx.moveTo(8, 2.5); ctx.lineTo(8, 5.5);
+            ctx.moveTo(4.5, 5.5); ctx.lineTo(11.5, 5.5);
+            ctx.moveTo(4.5, 5.5); ctx.lineTo(4.5, 9.0);
+            ctx.moveTo(11.5, 5.5); ctx.lineTo(11.5, 9.0);
+            ctx.moveTo(3.5, 9.0); ctx.lineTo(12.5, 9.0);
+            ctx.moveTo(3.5, 9.0); ctx.lineTo(3.5, 12.0);
+            ctx.moveTo(12.5, 9.0); ctx.lineTo(12.5, 12.0);
+            ctx.moveTo(3.5, 12.0); ctx.lineTo(12.5, 12.0);
+            ctx.stroke();
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(3.0, 3.0); ctx.lineTo(13.0, 13.0);
+            ctx.stroke();
+            break;
+
         case "wifi":
             ctx.beginPath();
             ctx.arc(8, 12.5, 1.1, 0, Math.PI * 2);
@@ -552,6 +592,58 @@ Canvas {
             ctx.beginPath();
             ctx.moveTo(3.0, 13.0);
             ctx.quadraticCurveTo(7.2, 8.8, 11.2, 4.8);
+            ctx.stroke();
+            break;
+
+        case "restart":
+            ctx.beginPath();
+            ctx.arc(8, 8, 5.0, -Math.PI * 0.25, Math.PI * 1.45, false);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(11.2, 2.6);
+            ctx.lineTo(12.2, 5.4);
+            ctx.lineTo(9.4, 5.2);
+            ctx.stroke();
+            break;
+
+        case "hibernate":
+            ctx.beginPath();
+            ctx.moveTo(8, 2.2); ctx.lineTo(8, 13.8);
+            ctx.moveTo(3.0, 5.1); ctx.lineTo(13.0, 10.9);
+            ctx.moveTo(13.0, 5.1); ctx.lineTo(3.0, 10.9);
+            ctx.stroke();
+            break;
+
+        case "lock":
+            ctx.beginPath();
+            ctx.roundedRect(3.5, 7.2, 9.0, 6.2, 1.5, 1.5);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(8, 6.5, 2.7, Math.PI, 0, false);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(8, 10.3, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+
+        case "logout":
+            ctx.beginPath();
+            ctx.moveTo(9.0, 2.8); ctx.lineTo(4.0, 2.8);
+            ctx.lineTo(4.0, 13.2); ctx.lineTo(9.0, 13.2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(7.2, 8.0); ctx.lineTo(13.0, 8.0);
+            ctx.moveTo(10.8, 5.6); ctx.lineTo(13.2, 8.0); ctx.lineTo(10.8, 10.4);
+            ctx.stroke();
+            break;
+
+        case "headphones":
+            ctx.beginPath();
+            ctx.arc(8, 8.2, 5.2, Math.PI, 0, false);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.roundedRect(2.2, 8.0, 2.6, 5.0, 1.2, 1.2);
+            ctx.roundedRect(11.2, 8.0, 2.6, 5.0, 1.2, 1.2);
             ctx.stroke();
             break;
         }

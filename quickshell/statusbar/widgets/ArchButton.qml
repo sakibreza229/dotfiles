@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "../../daemon/theme"
 
 Rectangle {
     id: archButton
@@ -9,7 +10,7 @@ Rectangle {
     width: 30
     height: 28
     radius: 6
-    color: archMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+    color: archMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
     Behavior on color { ColorAnimation { duration: 120 } }
 

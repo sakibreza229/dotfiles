@@ -1,5 +1,6 @@
 import QtQuick
 import "../../daemon/connectivity"
+import "../../daemon/theme"
 
 Rectangle {
     id: connectivityWidget
@@ -9,7 +10,7 @@ Rectangle {
     height: 28
     width: connRow.implicitWidth + 10
     radius: 6
-    color: "#4d1e1e2e"
+    color: ThemeDaemon.bgPill
 
     Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
@@ -20,19 +21,25 @@ Rectangle {
 
         // Chevron Toggle Button
         Rectangle {
-            width: 18
-            height: 18
-            radius: 4
+            id: connChevronBtn
+            width: connChevronMouse.containsMouse ? 24 : 18
+            height: connChevronMouse.containsMouse ? 22 : 18
+            radius: 5
             anchors.verticalCenter: parent.verticalCenter
-            color: (connChevronMouse.containsMouse || connectivityWidget.expanded) ? "#80313244" : "transparent"
+            color: (connChevronMouse.containsMouse || connectivityWidget.expanded) ? ThemeDaemon.bgHover : "transparent"
 
             Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 
             VectorIcon {
                 anchors.centerIn: parent
                 name: connectivityWidget.expanded ? "chevron-right" : "chevron-left"
-                color: connectivityWidget.expanded ? "#89b4fa" : "#a6adc8"
-                size: 12
+                color: connectivityWidget.expanded ? ThemeDaemon.accent : (connChevronMouse.containsMouse ? ThemeDaemon.textBody : ThemeDaemon.textSecondary)
+                size: connChevronMouse.containsMouse ? 13 : 12
+
+                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on size { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
 
             MouseArea {
@@ -50,7 +57,7 @@ Rectangle {
             height: 20
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: wifiMouse.containsMouse ? "#313244" : "transparent"
+            color: wifiMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
 
             Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -58,7 +65,7 @@ Rectangle {
                 anchors.centerIn: parent
                 name: WifiDaemon.enabled ? "wifi" : "wifi-off"
                 level: WifiDaemon.connected ? 3 : 1
-                color: WifiDaemon.enabled ? (WifiDaemon.connected ? "#89b4fa" : "#a6adc8") : "#6c7086"
+                color: WifiDaemon.enabled ? (WifiDaemon.connected ? ThemeDaemon.accent : ThemeDaemon.textSecondary) : ThemeDaemon.textMuted
                 size: 14
             }
 
@@ -77,14 +84,14 @@ Rectangle {
             height: 20
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: btMouse.containsMouse ? "#313244" : "transparent"
+            color: btMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
 
             Behavior on color { ColorAnimation { duration: 100 } }
 
             VectorIcon {
                 anchors.centerIn: parent
                 name: BluetoothDaemon.powered ? "bluetooth" : "bluetooth-off"
-                color: BluetoothDaemon.powered ? (BluetoothDaemon.connected ? "#89b4fa" : "#cba6f7") : "#6c7086"
+                color: BluetoothDaemon.powered ? (BluetoothDaemon.connected ? ThemeDaemon.accent : ThemeDaemon.accentSecondary) : ThemeDaemon.textMuted
                 size: 14
             }
 
@@ -97,30 +104,20 @@ Rectangle {
             }
         }
 
-        // Microphone Mute Toggle Icon (visible when expanded)
+        // Ethernet Icon (visible when expanded)
         Rectangle {
             visible: connectivityWidget.expanded
             width: 20
             height: 20
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: micMouse.containsMouse ? "#313244" : "transparent"
-
-            Behavior on color { ColorAnimation { duration: 100 } }
+            color: "transparent"
 
             VectorIcon {
                 anchors.centerIn: parent
-                name: MicDaemon.muted ? "mic-off" : "mic"
-                color: MicDaemon.muted ? "#f38ba8" : "#a6e3a1"
+                name: EthernetDaemon.connected ? "ethernet" : "ethernet-off"
+                color: EthernetDaemon.connected ? ThemeDaemon.accentGreen : ThemeDaemon.textMuted
                 size: 14
-            }
-
-            MouseArea {
-                id: micMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: MicDaemon.toggleMute()
             }
         }
     }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "../../daemon/theme"
 
 Rectangle {
     id: dateTimeModule
@@ -16,7 +17,7 @@ Rectangle {
     implicitHeight: 28
     implicitWidth: clockRow.implicitWidth + 18
     radius: 6
-    color: clockMouseArea.containsMouse ? "#80313244" : "#4d1e1e2e"
+    color: clockMouseArea.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -32,7 +33,7 @@ Rectangle {
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "calendar"
-                color: "#a6adc8"
+                color: ThemeDaemon.textSecondary
                 size: 13
             }
 
@@ -59,7 +60,7 @@ Rectangle {
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "clock"
-                color: "#89b4fa"
+                color: ThemeDaemon.accent
                 size: 13
             }
 

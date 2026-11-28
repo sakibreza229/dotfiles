@@ -1,5 +1,6 @@
 import QtQuick
 import "../../daemon/performance"
+import "../../daemon/theme"
 
 Rectangle {
     id: perfWidget
@@ -12,11 +13,11 @@ Rectangle {
         screenRef: perfWidget.screenRef
         anchorX: perfWidget.panelAnchorX
         metricsModel: [
-            { label: "Network",  value: NetworkDaemon.netSpeedStr,     icon: "network", color: "#cba6f7" },
-            { label: "CPU Temp", value: CpuDaemon.cpuTempStr,          icon: "flame",   color: "#f38ba8" },
-            { label: "Memory",   value: RamDaemon.ramDetailStr,        icon: "ram",     color: "#a6e3a1" },
-            { label: "Storage",  value: StorageDaemon.diskDetailStr,   icon: "disk",    color: "#f9e2af" },
-            { label: "Uptime",   value: UptimeDaemon.uptimeStr,        icon: "clock",   color: "#89b4fa" }
+            { label: "Network",  value: NetworkDaemon.netSpeedStr,     icon: "network", color: ThemeDaemon.accentSecondary },
+            { label: "CPU Temp", value: CpuDaemon.cpuTempStr,          icon: "flame",   color: ThemeDaemon.accentRed },
+            { label: "Memory",   value: RamDaemon.ramDetailStr,        icon: "ram",     color: ThemeDaemon.accentGreen },
+            { label: "Storage",  value: StorageDaemon.diskDetailStr,   icon: "disk",    color: ThemeDaemon.accentYellow },
+            { label: "Uptime",   value: UptimeDaemon.uptimeStr,        icon: "clock",   color: ThemeDaemon.accent }
         ]
     }
 
@@ -49,7 +50,7 @@ Rectangle {
     height: 28
     width: perfRow.implicitWidth + 12
     radius: 6
-    color: "#4d1e1e2e"
+    color: ThemeDaemon.bgPill
 
     Row {
         id: perfRow
@@ -64,7 +65,7 @@ Rectangle {
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "cpu"
-                color: "#89b4fa"
+                color: ThemeDaemon.accent
                 size: 13
             }
 
@@ -93,7 +94,7 @@ Rectangle {
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "ram"
-                color: "#a6e3a1"
+                color: ThemeDaemon.accentGreen
                 size: 13
             }
 
@@ -122,7 +123,7 @@ Rectangle {
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "disk"
-                color: "#f9e2af"
+                color: ThemeDaemon.accentYellow
                 size: 13
             }
 
@@ -138,19 +139,25 @@ Rectangle {
 
         // Down Chevron Indicator (visual cue for hover-expandable PerformancePanel)
         Rectangle {
-            width: 18
-            height: 18
-            radius: 4
+            id: perfChevronBtn
+            width: perfHover.hovered ? 24 : 18
+            height: perfHover.hovered ? 22 : 18
+            radius: 5
             anchors.verticalCenter: parent.verticalCenter
-            color: perfPanel.isOpen ? "#80313244" : "transparent"
+            color: perfPanel.isOpen ? ThemeDaemon.bgHover : (perfHover.hovered ? ThemeDaemon.bgHoverSoft : "transparent")
 
             Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 
             VectorIcon {
                 anchors.centerIn: parent
                 name: perfPanel.isOpen ? "chevron-up" : "chevron-down"
-                color: perfPanel.isOpen ? "#89b4fa" : "#a6adc8"
-                size: 12
+                color: perfPanel.isOpen ? ThemeDaemon.accent : (perfHover.hovered ? ThemeDaemon.textBody : ThemeDaemon.textSecondary)
+                size: perfHover.hovered ? 13 : 12
+
+                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on size { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
         }
     }

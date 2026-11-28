@@ -1,19 +1,20 @@
 import QtQuick
 import Quickshell
+import "../../daemon/theme"
 
 Rectangle {
     id: clipboardButton
     width: 28
     height: 28
     radius: 6
-    color: clipMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+    color: clipMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
     VectorIcon {
         anchors.centerIn: parent
         name: "clipboard"
-        color: "#94e2d5"
+        color: ThemeDaemon.accentTertiary
         size: 14
     }
 

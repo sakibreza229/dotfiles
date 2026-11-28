@@ -1,22 +1,41 @@
 import QtQuick
+import QtQuick.Controls
+import "../../daemon/theme"
 
 Rectangle {
     id: notificationButton
 
-    property bool muted: false
+    // Bound from parent (statusbar.qml)
+    property var panel: null
+    readonly property int unreadCount: panel ? panel.unreadCount : 0
 
     width: 28
     height: 28
     radius: 6
-    color: notifMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+    color: (panel && panel.isOpen) || notifMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
     VectorIcon {
         anchors.centerIn: parent
-        name: notificationButton.muted ? "bell-off" : "bell"
-        color: notificationButton.muted ? "#6c7086" : "#cba6f7"
+        name: "bell"
+        color: (panel && panel.isOpen) ? ThemeDaemon.accentSecondary : ThemeDaemon.textSecondary
         size: 14
+
+        Behavior on color { ColorAnimation { duration: 150 } }
+    }
+
+    // Unread dot
+    Rectangle {
+        visible: notificationButton.unreadCount > 0
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 4
+        anchors.rightMargin: 4
+        width: 7
+        height: 7
+        radius: 3.5
+        color: ThemeDaemon.accentRed
     }
 
     MouseArea {
@@ -24,6 +43,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: notificationButton.muted = !notificationButton.muted
+        onClicked: { if (notificationButton.panel) notificationButton.panel.toggle() }
     }
 }

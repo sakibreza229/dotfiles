@@ -1,5 +1,6 @@
 import QtQuick
 import "../../daemon/system"
+import "../../daemon/theme"
 
 Rectangle {
     id: systemControlsWidget
@@ -9,7 +10,7 @@ Rectangle {
     height: 28
     width: sysRow.implicitWidth + 14
     radius: 6
-    color: "#4d1e1e2e"
+    color: ThemeDaemon.bgPill
 
     Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
@@ -37,41 +38,74 @@ Rectangle {
                 VectorIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "sun"
-                    color: "#f9e2af"
+                    color: ThemeDaemon.accentYellow
                     size: 14
+
+                    Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
-                Rectangle {
-                    id: brightTrack
+                Item {
+                    id: brightTrackWrap
                     readonly property bool expanded: brightHover.hovered || brightSliderMouse.pressed
-                    width: expanded ? 50 : 0
-                    height: 5
-                    radius: 3
-                    color: "#313244"
+                    width: expanded ? 56 : 0
+                    height: 14
                     clip: true
-                    visible: width > 0
-                    opacity: expanded ? 1 : 0
                     anchors.verticalCenter: parent.verticalCenter
 
-                    Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: 280
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     Rectangle {
-                        height: parent.height
-                        radius: 3
-                        width: Math.max(0, Math.min(parent.width, (parent.width * BrightnessDaemon.brightness / 100)))
-                        color: "#f9e2af"
+                        id: brightTrack
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: brightSliderMouse.pressed ? 7 : (brightHover.hovered ? 6 : 5)
+                        radius: height / 2
+                        color: ThemeDaemon.bgTrack
+                        clip: true
+                        opacity: brightTrackWrap.expanded ? 1.0 : 0.0
 
-                        Behavior on width {
-                            enabled: !brightSliderMouse.pressed
-                            NumberAnimation { duration: 100 }
+                        Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 200 } }
+
+                        Rectangle {
+                            height: parent.height
+                            radius: parent.radius
+                            width: Math.max(0, Math.min(parent.width, (parent.width * BrightnessDaemon.brightness / 100)))
+                            color: ThemeDaemon.accentYellow
+
+                            Behavior on width {
+                                enabled: !brightSliderMouse.pressed
+                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on color { ColorAnimation { duration: 150 } }
+                        }
+
+                        // Thumb dot
+                        Rectangle {
+                            x: Math.max(0, Math.min(brightTrack.width - width, (brightTrack.width * BrightnessDaemon.brightness / 100) - width / 2))
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: brightSliderMouse.pressed ? 10 : 8
+                            height: width
+                            radius: width / 2
+                            color: "#ffffff"
+                            visible: brightTrackWrap.expanded
+                            opacity: brightTrackWrap.expanded ? 1.0 : 0.0
+
+                            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+                            Behavior on x { enabled: !brightSliderMouse.pressed; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 200 } }
                         }
                     }
 
                     MouseArea {
                         id: brightSliderMouse
                         anchors.fill: parent
-                        anchors.margins: -4
+                        anchors.margins: -6
                         cursorShape: Qt.PointingHandCursor
                         hoverEnabled: true
 
@@ -91,10 +125,12 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: BrightnessDaemon.brightness + "%"
-                    color: "#ffffff"
+                    color: brightHover.hovered ? ThemeDaemon.accentYellow : "#ffffff"
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11
                     font.weight: Font.Medium
+
+                    Behavior on color { ColorAnimation { duration: 150 } }
                 }
             }
 
@@ -115,12 +151,38 @@ Rectangle {
             font.pixelSize: 9
         }
 
-        // Volume Controller (slider reveals on hover)
+        // Volume & Audio Device Indicator (opens AudioDevicePanel on hover)
         Item {
             id: volSection
             height: 28
             width: volRow.implicitWidth
             anchors.verticalCenter: parent.verticalCenter
+
+            AudioDevicePanel {
+                id: audioDevicePanel
+            }
+
+            readonly property bool anyAudioHovered: volHover.hovered || audioDevicePanel.cardHovered
+
+            onAnyAudioHoveredChanged: {
+                if (anyAudioHovered) {
+                    audioCloseTimer.stop();
+                    audioDevicePanel.open();
+                } else {
+                    audioCloseTimer.restart();
+                }
+            }
+
+            Timer {
+                id: audioCloseTimer
+                interval: 180
+                repeat: false
+                onTriggered: {
+                    if (!volSection.anyAudioHovered) {
+                        audioDevicePanel.close();
+                    }
+                }
+            }
 
             HoverHandler {
                 id: volHover
@@ -129,89 +191,33 @@ Rectangle {
             Row {
                 id: volRow
                 anchors.centerIn: parent
-                spacing: 6
+                spacing: 5
 
-                Rectangle {
-                    width: 18
-                    height: 18
-                    radius: 3
+                VectorIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: muteBtnMouse.containsMouse ? "#313244" : "transparent"
+                    name: "headphones"
+                    color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ((volHover.hovered || audioDevicePanel.isOpen) ? "#a6d4ff" : ThemeDaemon.accent)
+                    size: 14
 
-                    Behavior on color { ColorAnimation { duration: 100 } }
-
-                    VectorIcon {
-                        anchors.centerIn: parent
-                        name: VolumeDaemon.muted ? "volume-muted" : "volume"
-                        level: VolumeDaemon.volume > 50 ? 2 : (VolumeDaemon.volume > 0 ? 1 : 0)
-                        color: VolumeDaemon.muted ? "#f38ba8" : "#89b4fa"
-                        size: 14
-                    }
-
-                    MouseArea {
-                        id: muteBtnMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: VolumeDaemon.toggleMute()
-                    }
-                }
-
-                Rectangle {
-                    id: volTrack
-                    readonly property bool expanded: volHover.hovered || volSliderMouse.pressed
-                    width: expanded ? 50 : 0
-                    height: 5
-                    radius: 3
-                    color: "#313244"
-                    clip: true
-                    visible: width > 0
-                    opacity: expanded ? 1 : 0
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                    Rectangle {
-                        height: parent.height
-                        radius: 3
-                        width: Math.max(0, Math.min(parent.width, (parent.width * (VolumeDaemon.muted ? 0 : VolumeDaemon.volume) / 100)))
-                        color: VolumeDaemon.muted ? "#585b70" : "#89b4fa"
-
-                        Behavior on width {
-                            enabled: !volSliderMouse.pressed
-                            NumberAnimation { duration: 100 }
-                        }
-                    }
-
-                    MouseArea {
-                        id: volSliderMouse
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-
-                        function updateFromMouse(mouse) {
-                            var xPos = Math.max(0, Math.min(volTrack.width, mouse.x));
-                            var pct = Math.round((xPos / volTrack.width) * 100);
-                            VolumeDaemon.setVolume(pct);
-                        }
-
-                        onPressed: mouse => updateFromMouse(mouse)
-                        onPositionChanged: mouse => {
-                            if (pressed) updateFromMouse(mouse);
-                        }
-                    }
+                    Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: VolumeDaemon.muted ? "MUTE" : (VolumeDaemon.volume + "%")
-                    color: VolumeDaemon.muted ? "#f38ba8" : "#ffffff"
+                    color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ((volHover.hovered || audioDevicePanel.isOpen) ? "#a6d4ff" : "#ffffff")
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11
                     font.weight: Font.Medium
+
+                    Behavior on color { ColorAnimation { duration: 150 } }
                 }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: audioDevicePanel.toggle()
             }
 
             WheelHandler {

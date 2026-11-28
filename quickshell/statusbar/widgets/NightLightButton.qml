@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import "../../daemon/theme"
 
 Rectangle {
     id: nightLightButton
@@ -15,14 +16,14 @@ Rectangle {
     width: 28
     height: 28
     radius: 6
-    color: nightMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+    color: nightMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
     VectorIcon {
         anchors.centerIn: parent
         name: nightLightButton.active ? "sun" : "moon"
-        color: nightLightButton.active ? "#f9e2af" : "#a6adc8"
+        color: nightLightButton.active ? ThemeDaemon.accentYellow : ThemeDaemon.textSecondary
         size: 14
     }
 

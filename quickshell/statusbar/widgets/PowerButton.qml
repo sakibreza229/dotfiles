@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "../../daemon/theme"
 
 Rectangle {
     id: powerButton
@@ -7,15 +8,19 @@ Rectangle {
     width: 28
     height: 28
     radius: 6
-    color: powerMouse.containsMouse ? "#80313244" : "#4d1e1e2e"
+    color: (powerPanel.isOpen || powerMouse.containsMouse) ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
     VectorIcon {
         anchors.centerIn: parent
         name: "power"
-        color: "#f38ba8"
+        color: ThemeDaemon.accentRed
         size: 14
+    }
+
+    PowerPanel {
+        id: powerPanel
     }
 
     MouseArea {
@@ -23,6 +28,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: Quickshell.execDetached(["sh", "-c", "command -v wlogout >/dev/null 2>&1 && wlogout || loginctl lock-session"])
+        onClicked: powerPanel.toggle()
     }
 }

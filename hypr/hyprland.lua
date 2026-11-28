@@ -97,9 +97,9 @@ hl.env("HYPRCURSOR_SIZE", "24")
 hl.config({
     general = {
         gaps_in  = 5,
-        gaps_out = 20,
+        gaps_out = 8,
 
-        border_size = 2,
+        border_size = 1,
 
         col = {
             active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
@@ -120,8 +120,8 @@ hl.config({
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
-        active_opacity   = 1.0,
-        inactive_opacity = 1.0,
+        active_opacity   = 0.90,
+        inactive_opacity = 0.84,
 
         shadow = {
             enabled      = true,
@@ -326,4 +326,18 @@ hl.window_rule({
 
     move  = "20 monitor_h-120",
     float = true,
+})
+
+-- Keep kitty at 1.0 so its own background_opacity (0.30) handles blur without dimming text
+hl.window_rule({
+    name    = "kitty-native-blur",
+    match   = { class = "^kitty$" },
+    opacity = "1.0 override 1.0 override",
+})
+
+-- Keep fullscreen windows (videos, games) completely opaque
+hl.window_rule({
+    name    = "fullscreen-opaque",
+    match   = { fullscreen = true },
+    opacity = "1.0 override 1.0 override",
 })

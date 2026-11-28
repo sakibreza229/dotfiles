@@ -1,3 +1,5 @@
 singleton WifiDaemon 1.0 WifiDaemon.qml
 singleton BluetoothDaemon 1.0 BluetoothDaemon.qml
 singleton MicDaemon 1.0 MicDaemon.qml
+singleton EthernetDaemon 1.0 EthernetDaemon.qml
+singleton AudioDeviceDaemon 1.0 AudioDeviceDaemon.qml

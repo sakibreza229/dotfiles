@@ -1,5 +1,7 @@
 import QtQuick
 import Quickshell
+import "../../tools"
+import "../../daemon/theme"
 
 Rectangle {
     id: quickToolsWidget
@@ -8,13 +10,13 @@ Rectangle {
     property real panelAnchorX: 12
 
     readonly property var toolsCatalog: [
-        { id: "clipboard",   name: "Clipboard Manager", icon: "clipboard",   color: "#94e2d5" },
-        { id: "emoji",       name: "Emoji Picker",      icon: "emoji",       color: "#f9e2af" },
-        { id: "colorpicker", name: "Color Picker",      icon: "colorpicker", color: "#cba6f7" },
-        { id: "screenshot",  name: "Screenshot",        icon: "screenshot",  color: "#89b4fa" },
-        { id: "record",      name: "Screen Recorder",   icon: "record",      color: "#f38ba8" },
-        { id: "ocr",         name: "Text Extractor",    icon: "ocr",         color: "#a6e3a1" },
-        { id: "qr",          name: "QR Scanner",        icon: "qr",          color: "#fab387" },
+        { id: "clipboard",   name: "Clipboard Manager", icon: "clipboard",   color: ThemeDaemon.accentTertiary },
+        { id: "emoji",       name: "Emoji Picker",      icon: "emoji",       color: ThemeDaemon.accentYellow },
+        { id: "colorpicker", name: "Color Picker",      icon: "colorpicker", color: ThemeDaemon.accentSecondary },
+        { id: "screenshot",  name: "Screenshot",        icon: "screenshot",  color: ThemeDaemon.accent },
+        { id: "record",      name: "Screen Recorder",   icon: "record",      color: ThemeDaemon.accentRed },
+        { id: "ocr",         name: "Text Extractor",    icon: "ocr",         color: ThemeDaemon.accentGreen },
+        { id: "qr",          name: "QR Scanner",        icon: "qr",          color: ThemeDaemon.accentPeach },
         { id: "calculator",  name: "Calculator",        icon: "calculator",  color: "#74c7ec" },
         { id: "timer",       name: "Timer",             icon: "clock",       color: "#f5c2e7" }
     ]
@@ -37,7 +39,9 @@ Rectangle {
 
     function runTool(toolId) {
         if (toolId === "clipboard") {
-            Quickshell.execDetached(["sh", "-c", "wl-paste --no-newline 2>/dev/null | wl-copy"]);
+            ClipboardTool.toggle(quickToolsWidget.panelAnchorX);
+        } else if (toolId === "screenshot") {
+            ScreenshotTool.captureRegion();
         }
     }
 
@@ -90,7 +94,7 @@ Rectangle {
     height: 28
     width: toolsRow.implicitWidth + 10
     radius: 6
-    color: "#4d1e1e2e"
+    color: ThemeDaemon.bgPill
 
     Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
@@ -111,7 +115,7 @@ Rectangle {
                 height: 20
                 radius: 4
                 anchors.verticalCenter: parent.verticalCenter
-                color: btnMouse.containsMouse ? "#80313244" : "transparent"
+                color: btnMouse.containsMouse ? ThemeDaemon.bgHover : "transparent"
 
                 Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -138,7 +142,7 @@ Rectangle {
             height: 20
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: (moreHover.hovered || quickToolsPanel.isOpen) ? "#80313244" : "transparent"
+            color: (moreHover.hovered || quickToolsPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
 
             Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -149,7 +153,7 @@ Rectangle {
             VectorIcon {
                 anchors.centerIn: parent
                 name: "grid-plus"
-                color: quickToolsPanel.isOpen ? "#89b4fa" : "#a6adc8"
+                color: quickToolsPanel.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
                 size: 13
             }
         }
