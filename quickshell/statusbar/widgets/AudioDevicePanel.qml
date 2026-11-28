@@ -103,7 +103,7 @@ PanelWindow {
                         width: sliderMouse.pressed ? 11 : 9
                         height: width
                         radius: width / 2
-                        color: "#ffffff"
+                        color: ThemeDaemon.textPrimary
                         Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
                         Behavior on x {
                             enabled: !sliderMouse.pressed
@@ -225,7 +225,7 @@ PanelWindow {
 
                 Text {
                     text: "Output Device"
-                    color: "#ffffff"
+                    color: ThemeDaemon.textPrimary
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 12
                     font.weight: Font.Medium
@@ -278,7 +278,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: sinkRow.modelData.description
-                            color: sinkRow.modelData.isDefault ? "#ffffff" : ThemeDaemon.textBody
+                            color: sinkRow.modelData.isDefault ? ThemeDaemon.textPrimary : ThemeDaemon.textBody
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 11
                             elide: Text.ElideRight
@@ -315,7 +315,7 @@ PanelWindow {
 
                 Text {
                     text: "Input Device"
-                    color: "#ffffff"
+                    color: ThemeDaemon.textPrimary
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 12
                     font.weight: Font.Medium
@@ -368,7 +368,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: sourceRow.modelData.description
-                            color: sourceRow.modelData.isDefault ? "#ffffff" : ThemeDaemon.textBody
+                            color: sourceRow.modelData.isDefault ? ThemeDaemon.textPrimary : ThemeDaemon.textBody
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 11
                             elide: Text.ElideRight

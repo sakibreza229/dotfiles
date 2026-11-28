@@ -92,7 +92,7 @@ Rectangle {
                             width: brightSliderMouse.pressed ? 10 : 8
                             height: width
                             radius: width / 2
-                            color: "#ffffff"
+                            color: ThemeDaemon.textPrimary
                             visible: brightTrackWrap.expanded
                             opacity: brightTrackWrap.expanded ? 1.0 : 0.0
 
@@ -125,7 +125,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: BrightnessDaemon.brightness + "%"
-                    color: brightHover.hovered ? ThemeDaemon.accentYellow : "#ffffff"
+                    color: brightHover.hovered ? ThemeDaemon.accentYellow : ThemeDaemon.textPrimary
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11
                     font.weight: Font.Medium
@@ -205,7 +205,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: VolumeDaemon.muted ? "MUTE" : (VolumeDaemon.volume + "%")
-                    color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ((volHover.hovered || audioDevicePanel.isOpen) ? "#a6d4ff" : "#ffffff")
+                    color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ((volHover.hovered || audioDevicePanel.isOpen) ? "#a6d4ff" : ThemeDaemon.textPrimary)
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11
                     font.weight: Font.Medium
@@ -253,7 +253,16 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 5
 
-                // Profile-specific icon: battery (balanced/charging), leaf (power-saver), flame (performance)
+                // Charging thunder icon (replaces full battery icon when charging)
+                VectorIcon {
+                    visible: BatteryDaemon.status === "Charging"
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "bolt"
+                    color: BatteryDaemon.accent
+                    size: 18
+                }
+
+                // Profile-specific icon when not charging: leaf (power-saver), flame (performance)
                 VectorIcon {
                     visible: BatteryDaemon.status !== "Charging"
                         && (PowerProfileDaemon.activeProfile === "performance" || PowerProfileDaemon.activeProfile === "power-saver")
@@ -263,9 +272,11 @@ Rectangle {
                     size: 14
                 }
 
+                // Battery icon (when not charging and balanced)
                 Item {
-                    visible: BatteryDaemon.status === "Charging"
-                        || (PowerProfileDaemon.activeProfile !== "performance" && PowerProfileDaemon.activeProfile !== "power-saver")
+                    visible: BatteryDaemon.status !== "Charging"
+                        && PowerProfileDaemon.activeProfile !== "performance"
+                        && PowerProfileDaemon.activeProfile !== "power-saver"
                     width: 18
                     height: 10
                     anchors.verticalCenter: parent.verticalCenter
@@ -291,17 +302,6 @@ Rectangle {
 
                             Behavior on width { NumberAnimation { duration: 200 } }
                         }
-
-                        // Charging bolt overlay
-                        Text {
-                            visible: BatteryDaemon.status === "Charging"
-                            anchors.centerIn: parent
-                            text: "󱐋"
-                            color: "#ffffff"
-                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                            font.pixelSize: 8
-                            font.bold: true
-                        }
                     }
 
                     // Battery positive terminal nub
@@ -318,7 +318,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: BatteryDaemon.percentage + "%"
-                    color: "#ffffff"
+                    color: ThemeDaemon.textPrimary
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 11
                     font.weight: Font.Medium

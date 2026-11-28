@@ -78,7 +78,7 @@ PanelWindow {
             Text {
                 Layout.leftMargin: 4
                 text: "System Monitor"
-                color: "#ffffff"
+                color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 12
                 font.weight: Font.Medium
@@ -121,7 +121,7 @@ PanelWindow {
 
                         Text {
                             text: rowItem.modelData.value
-                            color: "#ffffff"
+                            color: ThemeDaemon.textPrimary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 11
                             font.weight: Font.Medium

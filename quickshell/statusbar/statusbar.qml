@@ -75,7 +75,7 @@ PanelWindow {
         anchors.fill: parent
         radius: 10
         color: ThemeDaemon.bgBase
-        border.color: ThemeDaemon.border
+        border.color: ThemeDaemon.borderOuter
         border.width: 1
 
         HoverHandler {
@@ -107,10 +107,10 @@ PanelWindow {
                 id: systemTrayWidget
             }
             
-            PerformanceWidget {
-                id: performanceWidget
+            QuickToolsWidget {
+                id: quickToolsWidget
                 screenRef: root.screen
-                panelAnchorX: leftSection.x + performanceWidget.x + root.margins.left
+                panelAnchorX: leftSection.x + quickToolsWidget.x + root.margins.left
             }
         }
 
@@ -134,12 +134,12 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
 
-            QuickToolsWidget {
-                id: quickToolsWidget
-                screenRef: root.screen
-                panelAnchorX: rightSection.x + quickToolsWidget.x + root.margins.left
-            }
             ConnectivityWidget {}
+            PerformanceWidget {
+                id: performanceWidget
+                screenRef: root.screen
+                panelAnchorX: rightSection.x + performanceWidget.x + root.margins.left
+            }
             SystemControlsWidget {
                 id: systemControlsWidget
             }

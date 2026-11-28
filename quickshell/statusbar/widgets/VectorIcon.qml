@@ -646,6 +646,18 @@ Canvas {
             ctx.roundedRect(11.2, 8.0, 2.6, 5.0, 1.2, 1.2);
             ctx.stroke();
             break;
+
+        case "bolt":
+            ctx.beginPath();
+            ctx.moveTo(0.8, 9.8);
+            ctx.lineTo(9.2, 2.2);
+            ctx.lineTo(9.2, 7.6);
+            ctx.lineTo(15.2, 6.2);
+            ctx.lineTo(6.8, 13.8);
+            ctx.lineTo(6.8, 8.4);
+            ctx.closePath();
+            ctx.fill();
+            break;
         }
     }
 }

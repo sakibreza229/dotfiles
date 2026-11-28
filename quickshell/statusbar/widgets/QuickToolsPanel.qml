@@ -109,7 +109,7 @@ PanelWindow {
 
                 Text {
                     text: "Quick Tools"
-                    color: "#ffffff"
+                    color: ThemeDaemon.textPrimary
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                     font.pixelSize: 12
                     font.weight: Font.Medium
@@ -175,7 +175,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
                                 text: pinnedCell.modelData.name
-                                color: "#ffffff"
+                                color: ThemeDaemon.textPrimary
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 10
                                 font.weight: Font.Medium
@@ -251,7 +251,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
                                 text: unpinnedCell.modelData.name
-                                color: "#ffffff"
+                                color: ThemeDaemon.textPrimary
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 10
                                 font.weight: Font.Medium

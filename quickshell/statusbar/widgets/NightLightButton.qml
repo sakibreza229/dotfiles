@@ -1,17 +1,10 @@
 import QtQuick
-import Quickshell.Io
 import "../../daemon/theme"
 
 Rectangle {
     id: nightLightButton
 
-    property bool active: false
-
-    Process {
-        id: nightProc
-        command: ["hyprsunset", "-t", "4000"]
-        running: nightLightButton.active
-    }
+    readonly property bool active: ThemeDaemon.nightLightActive
 
     width: 28
     height: 28
@@ -32,6 +25,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: nightLightButton.active = !nightLightButton.active
+        onClicked: ThemeDaemon.toggleNightLight()
     }
 }

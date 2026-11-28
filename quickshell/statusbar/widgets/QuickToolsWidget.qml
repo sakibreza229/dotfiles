@@ -103,6 +103,28 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
 
+        // More Tools Indicator (Grid-Plus, opens QuickToolsPanel on hover)
+        Rectangle {
+            width: 20
+            height: 20
+            radius: 4
+            anchors.verticalCenter: parent.verticalCenter
+            color: (moreHover.hovered || quickToolsPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
+
+            Behavior on color { ColorAnimation { duration: 100 } }
+
+            HoverHandler {
+                id: moreHover
+            }
+
+            VectorIcon {
+                anchors.centerIn: parent
+                name: "grid-plus"
+                color: quickToolsPanel.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                size: 13
+            }
+        }
+
         // Up to 2 pinned tool icons
         Repeater {
             model: quickToolsWidget.pinnedTools
@@ -133,28 +155,6 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: quickToolsWidget.runTool(pinnedBtn.modelData.id)
                 }
-            }
-        }
-
-        // More Tools Indicator (Grid-Plus, opens QuickToolsPanel on hover)
-        Rectangle {
-            width: 20
-            height: 20
-            radius: 4
-            anchors.verticalCenter: parent.verticalCenter
-            color: (moreHover.hovered || quickToolsPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
-
-            Behavior on color { ColorAnimation { duration: 100 } }
-
-            HoverHandler {
-                id: moreHover
-            }
-
-            VectorIcon {
-                anchors.centerIn: parent
-                name: "grid-plus"
-                color: quickToolsPanel.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
-                size: 13
             }
         }
     }

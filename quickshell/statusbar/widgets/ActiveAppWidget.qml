@@ -139,7 +139,7 @@ Rectangle {
 
         Text {
             text: activeAppWidget.activeAppClass.length > 0 ? activeAppWidget.getAppName(activeAppWidget.activeAppClass) : "Desktop"
-            color: activeAppWidget.activeAppClass.length > 0 ? "#ffffff" : "#e2e8f0"
+            color: activeAppWidget.activeAppClass.length > 0 ? ThemeDaemon.textPrimary : "#e2e8f0"
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
             font.pixelSize: 11
             font.weight: Font.Medium

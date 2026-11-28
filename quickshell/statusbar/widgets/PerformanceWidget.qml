@@ -72,7 +72,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: CpuDaemon.cpuPct + "%"
-                color: "#ffffff"
+                color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 11
                 font.weight: Font.Medium
@@ -101,7 +101,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: RamDaemon.ramPct + "%"
-                color: "#ffffff"
+                color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 11
                 font.weight: Font.Medium
@@ -130,34 +130,10 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: StorageDaemon.diskPct + "%"
-                color: "#ffffff"
+                color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 11
                 font.weight: Font.Medium
-            }
-        }
-
-        // Down Chevron Indicator (visual cue for hover-expandable PerformancePanel)
-        Rectangle {
-            id: perfChevronBtn
-            width: perfHover.hovered ? 24 : 18
-            height: perfHover.hovered ? 22 : 18
-            radius: 5
-            anchors.verticalCenter: parent.verticalCenter
-            color: perfPanel.isOpen ? ThemeDaemon.bgHover : (perfHover.hovered ? ThemeDaemon.bgHoverSoft : "transparent")
-
-            Behavior on color { ColorAnimation { duration: 100 } }
-            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
-            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
-
-            VectorIcon {
-                anchors.centerIn: parent
-                name: perfPanel.isOpen ? "chevron-up" : "chevron-down"
-                color: perfPanel.isOpen ? ThemeDaemon.accent : (perfHover.hovered ? ThemeDaemon.textBody : ThemeDaemon.textSecondary)
-                size: perfHover.hovered ? 13 : 12
-
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on size { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
         }
     }

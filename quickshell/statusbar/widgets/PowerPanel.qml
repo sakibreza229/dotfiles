@@ -114,7 +114,7 @@ PanelWindow {
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: actionBtn.modelData.label
-                            color: btnMouse.containsMouse ? "#ffffff" : ThemeDaemon.textSecondary
+                            color: btnMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 10
                             font.weight: Font.Medium

@@ -40,7 +40,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDate(clock.date, "ddd, MMM d")
-                color: "#ffffff"
+                color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 12
                 font.weight: Font.Medium
@@ -69,7 +69,7 @@ Rectangle {
                 text: Qt.formatTime(clock.date, dateTimeModule.use24Hour
                     ? (dateTimeModule.showSeconds ? "HH:mm:ss" : "HH:mm")
                     : (dateTimeModule.showSeconds ? "hh:mm:ss AP" : "hh:mm AP"))
-                color: "#ffffff"
+                color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 12
                 font.weight: Font.Medium

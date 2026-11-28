@@ -254,20 +254,17 @@ Scope {
 
         Rectangle {
             id: card
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.topMargin: 6
-            anchors.leftMargin: Math.max(8, Math.min((panelWindow.width - width - 8), clipboardTool.anchorX))
-            width: 340
-            height: 400
-            radius: 10
+            anchors.centerIn: parent
+            width: 440
+            height: 460
+            radius: 12
             color: ThemeDaemon.bgBase
-            border.color: ThemeDaemon.border
+            border.color: ThemeDaemon.borderOuter
             border.width: 1
 
             opacity: clipboardTool.isOpen ? 1.0 : 0.0
             scale: clipboardTool.isOpen ? 1.0 : 0.96
-            transformOrigin: Item.TopLeft
+            transformOrigin: Item.Center
 
             Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -288,7 +285,7 @@ Scope {
 
                     Text {
                         text: "Clipboard History"
-                        color: "#ffffff"
+                        color: ThemeDaemon.textPrimary
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 13
                         font.weight: Font.Medium
@@ -390,7 +387,7 @@ Scope {
                                 id: searchInput
                                 anchors.fill: parent
                                 verticalAlignment: TextInput.AlignVCenter
-                                color: "#ffffff"
+                                color: ThemeDaemon.textPrimary
                                 selectionColor: ThemeDaemon.accentTertiary
                                 selectedTextColor: "#11111b"
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
@@ -488,7 +485,7 @@ Scope {
                                 text: clipItem.isImage
                                     ? clipboardTool.imageLabel(clipItem.modelData)
                                     : (clipItem.modelData.value || "").replace(/\s+/g, " ").trim()
-                                color: clipItem.isSelected ? ThemeDaemon.accentTertiary : "#ffffff"
+                                color: clipItem.isSelected ? ThemeDaemon.accentTertiary : ThemeDaemon.textPrimary
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 11
                                 elide: Text.ElideRight

@@ -19,16 +19,16 @@ PanelWindow {
     readonly property bool isCommandMode: searchQuery.trim().indexOf(">") === 0
 
     readonly property var mockCommands: [
-        { id: "wallpaper", title: "Change Wallpaper", category: "Appearance", description: "Browse and set desktop wallpaper", icon: "sun" },
-        { id: "theme", title: "Toggle Theme", category: "Appearance", description: "Switch shell color scheme", icon: "moon" },
-        { id: "opacity", title: "Adjust Bar Transparency", category: "Statusbar", description: "Configure statusbar and widget opacity", icon: "clipboard" },
-        { id: "nightlight", title: "Toggle Night Light", category: "Display", description: "Enable or disable blue light filter", icon: "moon" },
-        { id: "display", title: "Display & Brightness", category: "Display", description: "Manage screen resolution and brightness", icon: "sun" },
-        { id: "wifi", title: "Wi-Fi & Network Settings", category: "Network", description: "Manage wireless connections", icon: "wifi" },
-        { id: "bluetooth", title: "Bluetooth Devices", category: "Network", description: "Pair or connect Bluetooth devices", icon: "bluetooth" },
-        { id: "audio", title: "Audio & Sound Settings", category: "System", description: "Configure output and input devices", icon: "volume" },
-        { id: "power", title: "Power & Battery Profile", category: "System", description: "Switch performance or power saver mode", icon: "cpu" },
-        { id: "reload", title: "Reload Quickshell", category: "System", description: "Restart shell configuration", icon: "network" }
+        { id: "wallpaper",  title: "Change Wallpaper",        category: "Appearance", description: "Browse and set desktop wallpaper",                icon: "sun" },
+        { id: "theme",      title: "Change Color Theme",      category: "Appearance", description: "Pick color palette or dynamic wallpaper theme",   icon: "moon" },
+        { id: "darkmode",   title: "Toggle Dark / Light Mode",category: "Appearance", description: "Switch between dark and light color scheme",      icon: "sun" },
+        { id: "nightlight", title: "Toggle Night Light",      category: "Display",    description: "Enable or disable hyprsunset blue light filter",  icon: "moon" },
+        { id: "clipboard",  title: "Clipboard Manager",       category: "Tools",      description: "Browse and paste clipboard history",              icon: "clipboard" },
+        { id: "screenshot", title: "Screenshot Region",       category: "Tools",      description: "Capture a screen region to clipboard & Pictures", icon: "screenshot" },
+        { id: "wifi",       title: "Toggle Wi-Fi",            category: "Network",    description: "Enable or disable wireless networking",           icon: "wifi" },
+        { id: "bluetooth",  title: "Toggle Bluetooth",        category: "Network",    description: "Power on or off Bluetooth adapter",               icon: "bluetooth" },
+        { id: "mute",       title: "Toggle Audio Mute",       category: "System",     description: "Mute or unmute default audio output",             icon: "volume" },
+        { id: "reload",     title: "Reload Quickshell",       category: "System",     description: "Restart Quickshell daemon",                       icon: "restart" }
     ]
 
     visible: isOpen
@@ -139,7 +139,7 @@ PanelWindow {
         height: 460
         radius: 12
         color: ThemeDaemon.bgBase
-        border.color: ThemeDaemon.border
+        border.color: ThemeDaemon.borderOuter
         border.width: 1
 
         // Prevent clicks inside card from closing
@@ -157,7 +157,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 radius: 8
-                color: "#b31e1e2e"
+                color: Colors.withAlpha("b3", Colors.rawSurface)
 
                 RowLayout {
                     anchors.fill: parent
@@ -284,8 +284,8 @@ PanelWindow {
                     height: 46
                     radius: 8
                     color: isSelected
-                        ? "#cc313244"
-                        : (itemMouse.containsMouse ? "#99313244" : "#b31e1e2e")
+                        ? Colors.withAlpha("cc", Colors.rawSurfaceHigh)
+                        : (itemMouse.containsMouse ? Colors.withAlpha("99", Colors.rawSurfaceHigh) : Colors.withAlpha("b3", Colors.rawSurface))
 
                     Behavior on color { ColorAnimation { duration: 100 } }
 

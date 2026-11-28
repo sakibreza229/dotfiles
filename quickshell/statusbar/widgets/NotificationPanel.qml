@@ -5,11 +5,14 @@ import Quickshell
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import "../../daemon/theme"
+import "../../daemon/connectivity"
+import "../../daemon/system"
 
 Scope {
     id: notifRoot
 
     property bool isOpen: false
+    property bool dnd: false
     readonly property int unreadCount: notifServer.trackedNotifications.values ? notifServer.trackedNotifications.values.length : 0
 
     function open()   { isOpen = true;  }
@@ -27,46 +30,352 @@ Scope {
 
         onNotification: notif => {
             notif.tracked = true;
-            // Push to toast queue
-            toastQueue.push(notif);
-            toastQueueChanged();
-            toastTimer.restart();
-        }
-    }
-
-    // ─── Toast queue ──────────────────────────────────────────────────────
-    property var toastQueue: []
-
-    function popToast() {
-        if (toastQueue.length > 0) {
-            var next = toastQueue.slice(1);
-            toastQueue = next;
-            if (toastQueue.length > 0) {
-                toastTimer.restart();
+            if (!notifRoot.dnd) {
+                notifRoot.pushToast(notif);
             }
         }
     }
 
-    Timer {
-        id: toastTimer
-        interval: 4000
-        repeat: false
-        onTriggered: notifRoot.popToast()
+    // ─── Toast Stack (up to 3 simultaneous Caelestia-style popups) ─────────
+    property var toastList: []
+
+    function pushToast(notif) {
+        var next = [notif].concat(toastList);
+        if (next.length > 3) next = next.slice(0, 3);
+        toastList = next;
     }
 
-    // ─── Toast Popup Window ───────────────────────────────────────────────
+    function removeToast(notif) {
+        var next = [];
+        for (var i = 0; i < toastList.length; i++) {
+            if (toastList[i] !== notif) next.push(toastList[i]);
+        }
+        toastList = next;
+    }
+
+    // Helper: resolve notification icon path safely
+    function resolveAppIcon(iconStr) {
+        if (!iconStr || iconStr.length === 0) return "";
+        if (iconStr.startsWith("/") || iconStr.startsWith("file://") || iconStr.startsWith("image://")) {
+            return iconStr;
+        }
+        return Quickshell.iconPath(iconStr, true) || "";
+    }
+
+    // ─── Reusable Caelestia-style Notification Card ────────────────────────
+    component CaelestiaNotifCard: Rectangle {
+        id: cardRoot
+
+        required property var notif
+        property bool isPopup: false
+        property bool expanded: false
+        property bool paused: false
+
+        signal closeRequested()
+
+        readonly property bool hasImage: notif && notif.image && notif.image.length > 0
+        readonly property string resolvedIcon: notif ? notifRoot.resolveAppIcon(notif.appIcon) : ""
+        readonly property bool hasAppIcon: resolvedIcon.length > 0
+        readonly property bool isCritical: notif && notif.urgency === 2
+        readonly property bool isLow: notif && notif.urgency === 0
+
+        radius: 14
+        color: isCritical
+            ? Colors.withAlpha("55", Colors.rawError)
+            : (cardHover.hovered ? ThemeDaemon.bgHover : ThemeDaemon.bgPill)
+        border.color: isCritical ? ThemeDaemon.accentRed : ThemeDaemon.borderSoft
+        border.width: 1
+
+        implicitHeight: innerCol.implicitHeight + 22
+        Behavior on implicitHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 120 } }
+
+        HoverHandler {
+            id: cardHover
+            onHoveredChanged: cardRoot.paused = hovered
+        }
+
+        // Auto-expire timer for popup toasts
+        Timer {
+            id: expireTimer
+            interval: 4500
+            running: cardRoot.isPopup && !cardRoot.paused
+            repeat: false
+            onTriggered: cardRoot.closeRequested()
+        }
+
+        // Subtle progress bar at bottom for popups
+        Rectangle {
+            visible: cardRoot.isPopup
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            height: 2
+            radius: 1
+            color: ThemeDaemon.borderSoft
+            clip: true
+
+            Rectangle {
+                id: progFill
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: parent.width
+                color: cardRoot.isCritical ? ThemeDaemon.accentRed : ThemeDaemon.accent
+
+                NumberAnimation on width {
+                    from: progFill.parent ? progFill.parent.width : 300
+                    to: 0
+                    duration: 4500
+                    running: cardRoot.isPopup
+                    paused: cardRoot.paused
+                }
+            }
+        }
+
+        ColumnLayout {
+            id: innerCol
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: 11
+            }
+            spacing: 8
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                // Circular Avatar / App Icon + Badge
+                Item {
+                    Layout.preferredWidth: 38
+                    Layout.preferredHeight: 38
+                    Layout.alignment: Qt.AlignTop
+
+                    // Circular base container
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 19
+                        clip: true
+                        color: cardRoot.isCritical
+                            ? ThemeDaemon.accentRed
+                            : (cardRoot.isLow ? ThemeDaemon.bgTrack : Colors.withAlpha("33", Colors.rawSecondary))
+
+                        Image {
+                            visible: cardRoot.hasImage
+                            anchors.fill: parent
+                            source: cardRoot.hasImage ? cardRoot.notif.image : ""
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(48, 48)
+                            asynchronous: true
+                        }
+
+                        Image {
+                            visible: !cardRoot.hasImage && cardRoot.hasAppIcon
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 22
+                            source: (!cardRoot.hasImage && cardRoot.hasAppIcon) ? cardRoot.resolvedIcon : ""
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(24, 24)
+                            asynchronous: true
+                        }
+
+                        VectorIcon {
+                            visible: !cardRoot.hasImage && !cardRoot.hasAppIcon
+                            anchors.centerIn: parent
+                            name: "bell"
+                            color: cardRoot.isCritical ? ThemeDaemon.bgBase : ThemeDaemon.accentSecondary
+                            size: 16
+                        }
+                    }
+
+                    // Small overlapping app icon badge when notification has an image
+                    Rectangle {
+                        visible: cardRoot.hasImage && cardRoot.hasAppIcon
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        width: 16
+                        height: 16
+                        radius: 8
+                        color: ThemeDaemon.bgElevated
+                        border.color: ThemeDaemon.border
+                        border.width: 1
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 10
+                            height: 10
+                            source: (cardRoot.hasImage && cardRoot.hasAppIcon) ? cardRoot.resolvedIcon : ""
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(12, 12)
+                            asynchronous: true
+                        }
+                    }
+                }
+
+                // Text Content
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    // Top Meta Row: AppName + Expand + Dismiss
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: (cardRoot.notif && cardRoot.notif.appName) ? cardRoot.notif.appName : "Notification"
+                            color: ThemeDaemon.textSecondary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 10
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                        }
+
+                        // Expand / Collapse chevron
+                        Rectangle {
+                            visible: cardRoot.notif && ((cardRoot.notif.body && cardRoot.notif.body.length > 0) || (cardRoot.notif.actions && cardRoot.notif.actions.length > 0))
+                            width: 20
+                            height: 20
+                            radius: 10
+                            color: expMouse.containsMouse ? ThemeDaemon.bgHover : "transparent"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            VectorIcon {
+                                anchors.centerIn: parent
+                                name: cardRoot.expanded ? "chevron-up" : "chevron-down"
+                                color: ThemeDaemon.textSecondary
+                                size: 10
+                            }
+
+                            MouseArea {
+                                id: expMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: cardRoot.expanded = !cardRoot.expanded
+                            }
+                        }
+
+                        // Dismiss button
+                        Rectangle {
+                            width: 20
+                            height: 20
+                            radius: 10
+                            color: disMouse.containsMouse ? Colors.withAlpha("40", Colors.rawError) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✕"
+                                color: disMouse.containsMouse ? ThemeDaemon.accentRed : ThemeDaemon.textMuted
+                                font.pixelSize: 10
+                            }
+
+                            MouseArea {
+                                id: disMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: cardRoot.closeRequested()
+                            }
+                        }
+                    }
+
+                    // Summary
+                    Text {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: cardRoot.notif ? (cardRoot.notif.summary || "") : ""
+                        color: ThemeDaemon.textPrimary
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        wrapMode: cardRoot.expanded ? Text.Wrap : Text.NoWrap
+                        elide: cardRoot.expanded ? Text.ElideNone : Text.ElideRight
+                    }
+
+                    // Body
+                    Text {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: cardRoot.notif ? (cardRoot.notif.body || "") : ""
+                        color: ThemeDaemon.textSecondary
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 11
+                        wrapMode: cardRoot.expanded ? Text.Wrap : Text.NoWrap
+                        maximumLineCount: cardRoot.expanded ? 10 : 2
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            // Action Buttons (M3-style rounded pills)
+            Flow {
+                visible: cardRoot.notif && cardRoot.notif.actions && cardRoot.notif.actions.length > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: 48
+                spacing: 6
+
+                Repeater {
+                    model: cardRoot.notif ? cardRoot.notif.actions : []
+
+                    delegate: Rectangle {
+                        id: actPill
+                        required property var modelData
+
+                        height: 26
+                        width: actTxt.implicitWidth + 18
+                        radius: 13
+                        color: actMouse.containsMouse
+                            ? Colors.withAlpha("44", Colors.rawPrimary)
+                            : ThemeDaemon.bgHover
+                        border.color: ThemeDaemon.borderSoft
+                        border.width: 1
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        Text {
+                            id: actTxt
+                            anchors.centerIn: parent
+                            text: actPill.modelData.text
+                            color: actMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textBody
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 10
+                            font.weight: Font.Medium
+                        }
+
+                        MouseArea {
+                            id: actMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                actPill.modelData.invoke();
+                                cardRoot.closeRequested();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ─── Top-Right Stacked Toast Popups ───────────────────────────────────
     PanelWindow {
         id: toastWindow
 
-        readonly property var current: notifRoot.toastQueue.length > 0 ? notifRoot.toastQueue[0] : null
-
-        visible: current !== null
+        visible: notifRoot.toastList.length > 0 && !notifRoot.isOpen
         anchors {
             top: true
             right: true
         }
-        implicitWidth: 340
-        implicitHeight: toastCard.implicitHeight + 60
+        implicitWidth: 356
+        implicitHeight: toastStackCol.implicitHeight + 16
         color: "transparent"
         exclusiveZone: 0
         focusable: false
@@ -75,231 +384,37 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        Rectangle {
-            id: toastCard
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.topMargin: 50       // below the bar
-            anchors.rightMargin: 10
-            width: 320
-
-            implicitHeight: toastLayout.implicitHeight + 20
-            radius: 12
-            color: ThemeDaemon.bgElevated
-            border.color: toastWindow.current
-                ? (toastWindow.current.urgency === 2 ? "#80f38ba8"
-                   : toastWindow.current.urgency === 1 ? "#80f9e2af"
-                   : "#4dcba6f7")
-                : "#4dcba6f7"
-            border.width: 1
-            clip: false
-
-            // Slide-in from right + fade
-            opacity: toastWindow.current !== null ? 1.0 : 0.0
-            transform: Translate {
-                x: toastWindow.current !== null ? 0 : 60
-                Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        ColumnLayout {
+            id: toastStackCol
+            anchors {
+                top: parent.top
+                right: parent.right
+                topMargin: 6
+                rightMargin: 10
             }
+            width: 340
+            spacing: 8
 
-            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Repeater {
+                model: notifRoot.toastList
 
-            // Progress bar (timeout indicator)
-            Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottomMargin: 0
-                anchors.leftMargin: 1
-                anchors.rightMargin: 1
-                height: 3
-                radius: 2
-                color: ThemeDaemon.border
-                clip: true
-
-                Rectangle {
-                    id: progressBar
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    radius: 2
-                    color: toastWindow.current
-                        ? (toastWindow.current.urgency === 2 ? ThemeDaemon.accentRed
-                           : toastWindow.current.urgency === 1 ? ThemeDaemon.accentYellow
-                           : ThemeDaemon.accentSecondary)
-                        : ThemeDaemon.accentSecondary
-
-                    NumberAnimation on width {
-                        id: progressAnim
-                        from: toastCard.width
-                        to: 0
-                        duration: 4000
-                        running: toastWindow.current !== null
-                        onStarted: progressBar.width = toastCard.width
-                    }
-                }
-            }
-
-            ColumnLayout {
-                id: toastLayout
-                anchors {
-                    top: parent.top
-                    left: parent.left
-                    right: parent.right
-                    margins: 12
-                    bottomMargin: 14
-                }
-                spacing: 5
-
-                // App row
-                RowLayout {
+                delegate: CaelestiaNotifCard {
+                    required property var modelData
                     Layout.fillWidth: true
-                    spacing: 7
-
-                    Image {
-                        visible: toastWindow.current && (toastWindow.current.image !== "" || toastWindow.current.appIcon !== "")
-                        width: 20
-                        height: 20
-                        source: toastWindow.current
-                            ? (toastWindow.current.image !== "" ? toastWindow.current.image
-                               : toastWindow.current.appIcon !== "" ? ("image://icon/" + toastWindow.current.appIcon)
-                               : "")
-                            : ""
-                        fillMode: Image.PreserveAspectFit
-                        sourceSize: Qt.size(20, 20)
-                        asynchronous: true
-                        layer.enabled: true
-                        layer.effect: null
-                    }
-
-                    Text {
-                        text: toastWindow.current ? toastWindow.current.appName : ""
-                        color: ThemeDaemon.textSecondary
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-
-                    // Dismiss button
-                    Rectangle {
-                        width: 20
-                        height: 20
-                        radius: 4
-                        color: toastDismissMouse.containsMouse ? "#40f38ba8" : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "✕"
-                            color: toastDismissMouse.containsMouse ? ThemeDaemon.accentRed : ThemeDaemon.textMuted
-                            font.pixelSize: 10
-                        }
-
-                        MouseArea {
-                            id: toastDismissMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                toastTimer.stop();
-                                notifRoot.popToast();
-                            }
-                        }
-                    }
-                }
-
-                // Summary
-                Text {
-                    visible: toastWindow.current && toastWindow.current.summary !== ""
-                    text: toastWindow.current ? toastWindow.current.summary : ""
-                    color: "#ffffff"
-                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 13
-                    font.weight: Font.Medium
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-
-                // Body
-                Text {
-                    visible: toastWindow.current && toastWindow.current.body !== ""
-                    text: toastWindow.current ? toastWindow.current.body : ""
-                    color: ThemeDaemon.textSecondary
-                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 11
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-
-                // Action buttons
-                Flow {
-                    visible: toastWindow.current && toastWindow.current.actions.length > 0
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Repeater {
-                        model: toastWindow.current ? toastWindow.current.actions : []
-
-                        Rectangle {
-                            id: toastAction
-                            required property var modelData
-
-                            height: 24
-                            width: toastActLbl.implicitWidth + 16
-                            radius: 5
-                            color: toastActMouse.containsMouse ? "#6689b4fa" : "#3389b4fa"
-                            border.color: "#4d89b4fa"
-                            border.width: 1
-                            Behavior on color { ColorAnimation { duration: 100 } }
-
-                            Text {
-                                id: toastActLbl
-                                anchors.centerIn: parent
-                                text: toastAction.modelData.text
-                                color: "#ffffff"
-                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                font.pixelSize: 10
-                                font.weight: Font.Medium
-                            }
-
-                            MouseArea {
-                                id: toastActMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    toastAction.modelData.invoke();
-                                    toastTimer.stop();
-                                    notifRoot.popToast();
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Hover pauses auto-dismiss
-            HoverHandler {
-                onHoveredChanged: {
-                    if (hovered) {
-                        toastTimer.stop();
-                        progressAnim.stop();
-                    } else if (toastWindow.current !== null) {
-                        toastTimer.restart();
-                        progressAnim.restart();
-                    }
+                    notif: modelData
+                    isPopup: true
+                    expanded: true
+                    onCloseRequested: notifRoot.removeToast(modelData)
                 }
             }
         }
     }
 
-    // ─── Sidebar Panel Window ─────────────────────────────────────────────
+    // ─── Right-Side Notification Center Drawer (Caelestia NotifDock) ───────
     PanelWindow {
         id: sidePanel
 
-        visible: notifRoot.isOpen || slideTranslate.x < 339
+        visible: notifRoot.isOpen || slideTranslate.x < 359
         anchors {
             top: true
             bottom: true
@@ -324,21 +439,21 @@ Scope {
             id: slideIn
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.topMargin: 46
+            anchors.topMargin: 6
             anchors.bottomMargin: 8
             anchors.rightMargin: 8
             anchors.right: parent.right
-            width: 320
-            radius: 12
+            width: 348
+            radius: 14
             color: ThemeDaemon.bgBase
-            border.color: ThemeDaemon.border
+            border.color: ThemeDaemon.borderOuter
             border.width: 1
 
             transform: Translate {
                 id: slideTranslate
-                x: notifRoot.isOpen ? 0 : 340
+                x: notifRoot.isOpen ? 0 : 360
                 Behavior on x {
-                    NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
             }
 
@@ -347,66 +462,150 @@ Scope {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 12
+                anchors.margins: 14
                 spacing: 10
 
-                // Header
+                // Caelestia-style Minimal Header: Animated Count + "notifications" / "Notifications"
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    spacing: 6
 
                     Text {
-                        text: "Notifications"
-                        color: "#ffffff"
+                        visible: notifRoot.unreadCount > 0
+                        text: notifRoot.unreadCount
+                        color: ThemeDaemon.textSecondary
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 13
+                        font.weight: Font.Bold
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: notifRoot.unreadCount > 0
+                            ? (notifRoot.unreadCount === 1 ? "notification" : "notifications")
+                            : "Notifications"
+                        color: ThemeDaemon.textSecondary
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 13
                         font.weight: Font.Medium
+                        elide: Text.ElideRight
                     }
+                }
 
-                    Rectangle {
-                        visible: notifRoot.unreadCount > 0
-                        Layout.preferredHeight: 18
-                        Layout.preferredWidth: countLbl.implicitWidth + 10
-                        radius: 5
-                        color: "#4dcba6f7"
+                // Notification History Container (Caelestia rounded inner bg)
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 12
+                    color: ThemeDaemon.bgPill
+                    border.color: ThemeDaemon.borderSoft
+                    border.width: 1
+                    clip: true
 
-                        Text {
-                            id: countLbl
-                            anchors.centerIn: parent
-                            text: notifRoot.unreadCount
-                            color: ThemeDaemon.accentSecondary
-                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                            font.pixelSize: 10
-                            font.weight: Font.Bold
+                    ListView {
+                        id: notifList
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        clip: true
+                        spacing: 8
+                        model: notifServer.trackedNotifications
+                        verticalLayoutDirection: ListView.BottomToTop
+
+                        ScrollBar.vertical: ScrollBar {
+                            id: notifScrollBar
+                            width: 4
+                            policy: notifList.contentHeight > notifList.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                            contentItem: Rectangle {
+                                implicitWidth: 3
+                                radius: 2
+                                color: notifScrollBar.pressed ? ThemeDaemon.accentSecondary : ThemeDaemon.textMuted
+                            }
+                            background: Item {}
+                        }
+
+                        delegate: CaelestiaNotifCard {
+                            required property var modelData
+                            width: notifList.width - (notifList.contentHeight > notifList.height ? 8 : 0)
+                            notif: modelData
+                            isPopup: false
+                            expanded: false
+                            onCloseRequested: {
+                                notifRoot.removeToast(modelData);
+                                modelData.dismiss();
+                            }
                         }
                     }
 
-                    Item { Layout.fillWidth: true }
+                    // Caelestia-style Empty State (inside inner bg container)
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        visible: notifRoot.unreadCount === 0
+                        spacing: 12
 
-                    Rectangle {
-                        visible: notifRoot.unreadCount > 0
-                        Layout.preferredHeight: 22
-                        Layout.preferredWidth: clearLbl.implicitWidth + 12
-                        radius: 6
-                        color: clearAllMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 64
+                            height: 64
+                            radius: 32
+                            color: Colors.withAlpha("22", Colors.rawOnSurface)
+                            border.color: ThemeDaemon.borderSoft
+                            border.width: 1
+
+                            VectorIcon {
+                                anchors.centerIn: parent
+                                name: notifRoot.dnd ? "bell-off" : "bell"
+                                color: ThemeDaemon.textMuted
+                                size: 28
+                            }
+                        }
 
                         Text {
-                            id: clearLbl
-                            anchors.centerIn: parent
-                            text: "Clear all"
-                            color: ThemeDaemon.accentRed
+                            Layout.alignment: Qt.AlignHCenter
+                            text: notifRoot.dnd ? "Do Not Disturb is on" : "All up to date!"
+                            color: ThemeDaemon.textSecondary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                            font.pixelSize: 10
+                            font.pixelSize: 13
                             font.weight: Font.Medium
+                        }
+                    }
+
+                    // Caelestia-style Floating Clear All Button (bottom-right inside container)
+                    Rectangle {
+                        id: floatingClearBtn
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 12
+                        width: 40
+                        height: 40
+                        radius: 20
+                        visible: opacity > 0.01
+                        opacity: notifRoot.unreadCount > 0 ? 1.0 : 0.0
+                        scale: notifRoot.unreadCount > 0 ? 1.0 : 0.5
+                        color: floatClearMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.bgElevated
+                        border.color: ThemeDaemon.border
+                        border.width: 1
+
+                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰎟"
+                            color: floatClearMouse.containsMouse ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 17
                         }
 
                         MouseArea {
-                            id: clearAllMouse
+                            id: floatClearMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                notifRoot.toastList = [];
                                 var list = notifServer.trackedNotifications.values;
                                 for (var i = list.length - 1; i >= 0; i--) {
                                     list[i].dismiss();
@@ -416,197 +615,70 @@ Scope {
                     }
                 }
 
+                // Caelestia-style Bottom Quick Toggles Pill
                 Rectangle {
                     Layout.fillWidth: true
-                    height: 1
-                    color: ThemeDaemon.border
-                }
+                    Layout.preferredHeight: 46
+                    radius: 23
+                    color: ThemeDaemon.bgPill
+                    border.color: ThemeDaemon.borderSoft
+                    border.width: 1
 
-                ListView {
-                    id: notifList
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    spacing: 6
-                    model: notifServer.trackedNotifications
-                    verticalLayoutDirection: ListView.BottomToTop
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 6
 
-                    ScrollBar.vertical: ScrollBar {
-                        id: notifScrollBar
-                        width: 4
-                        policy: notifList.contentHeight > notifList.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
-                        contentItem: Rectangle {
-                            implicitWidth: 3
-                            radius: 2
-                            color: notifScrollBar.pressed ? ThemeDaemon.accentSecondary : "#585b70"
-                        }
-                        background: Item {}
-                    }
+                        Repeater {
+                            model: [
+                                { id: "wifi",  icon: WifiDaemon.enabled ? "wifi" : "wifi-off",             active: WifiDaemon.enabled },
+                                { id: "bt",    icon: BluetoothDaemon.powered ? "bluetooth" : "bluetooth-off", active: BluetoothDaemon.powered },
+                                { id: "vol",   icon: VolumeDaemon.muted ? "volume-muted" : "volume",       active: !VolumeDaemon.muted },
+                                { id: "mic",   icon: MicDaemon.muted ? "mic-off" : "mic",                  active: !MicDaemon.muted },
+                                { id: "night", icon: ThemeDaemon.nightLightActive ? "sun" : "moon",        active: ThemeDaemon.nightLightActive },
+                                { id: "theme", icon: ThemeDaemon.isDark ? "moon" : "sun",                  active: !ThemeDaemon.isDark },
+                                { id: "dnd",   icon: notifRoot.dnd ? "bell-off" : "bell",                  active: notifRoot.dnd }
+                            ]
 
-                    delegate: Rectangle {
-                        id: notifCard
-                        required property var modelData
-                        required property int index
+                            delegate: Rectangle {
+                                id: qToggle
+                                required property var modelData
 
-                        readonly property var notif: modelData
-
-                        width: notifList.width - (notifList.contentHeight > notifList.height ? 8 : 0)
-                        height: notifContent.implicitHeight + 16
-                        radius: 8
-                        color: cardMouse.containsMouse ? ThemeDaemon.bgHoverSoft : ThemeDaemon.bgPill
-                        border.color: notif.urgency === 2 ? "#66f38ba8"
-                                    : notif.urgency === 1 ? "#66f9e2af"
-                                    : ThemeDaemon.border
-                        border.width: 1
-
-                        Behavior on color { ColorAnimation { duration: 100 } }
-
-                        Rectangle {
-                            id: dismissBtn
-                            anchors.top: parent.top
-                            anchors.right: parent.right
-                            anchors.margins: 6
-                            width: 18; height: 18
-                            radius: 4
-                            color: dismissMouse.containsMouse ? "#40f38ba8" : "transparent"
-                            z: 10
-                            Behavior on color { ColorAnimation { duration: 100 } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "✕"
-                                color: dismissMouse.containsMouse ? ThemeDaemon.accentRed : ThemeDaemon.textMuted
-                                font.pixelSize: 10
-                            }
-
-                            MouseArea {
-                                id: dismissMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: notifCard.notif.dismiss()
-                            }
-                        }
-
-                        ColumnLayout {
-                            id: notifContent
-                            anchors {
-                                top: parent.top
-                                left: parent.left
-                                right: dismissBtn.left
-                                margins: 10
-                            }
-                            spacing: 4
-
-                            RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                Layout.preferredHeight: 32
+                                radius: 16
+                                color: modelData.active
+                                    ? ThemeDaemon.accent
+                                    : (qtMouse.containsMouse ? ThemeDaemon.bgHover : Colors.withAlpha("22", Colors.rawOnSurface))
+                                Behavior on color { ColorAnimation { duration: 140 } }
 
-                                Rectangle {
-                                    width: 20; height: 20
-                                    radius: 4
-                                    color: "transparent"
-                                    visible: notifCard.notif.appIcon !== "" || notifCard.notif.image !== ""
-
-                                    Image {
-                                        anchors.fill: parent
-                                        source: notifCard.notif.image !== "" ? notifCard.notif.image
-                                              : (notifCard.notif.appIcon !== "" ? ("image://icon/" + notifCard.notif.appIcon) : "")
-                                        fillMode: Image.PreserveAspectFit
-                                        sourceSize: Qt.size(20, 20)
-                                        asynchronous: true
-                                    }
+                                VectorIcon {
+                                    anchors.centerIn: parent
+                                    name: qToggle.modelData.icon
+                                    level: 2
+                                    color: qToggle.modelData.active ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
+                                    size: 14
                                 }
 
-                                Text {
-                                    text: notifCard.notif.appName
-                                    color: ThemeDaemon.textSecondary
-                                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                    font.pixelSize: 10
-                                    font.weight: Font.Medium
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                            }
-
-                            Text {
-                                visible: text !== ""
-                                text: notifCard.notif.summary
-                                color: "#ffffff"
-                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                wrapMode: Text.Wrap
-                                Layout.fillWidth: true
-                            }
-
-                            Text {
-                                visible: text !== ""
-                                text: notifCard.notif.body
-                                color: ThemeDaemon.textSecondary
-                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                font.pixelSize: 11
-                                wrapMode: Text.Wrap
-                                Layout.fillWidth: true
-                            }
-
-                            Flow {
-                                visible: notifCard.notif.actions.length > 0
-                                Layout.fillWidth: true
-                                spacing: 6
-
-                                Repeater {
-                                    model: notifCard.notif.actions
-
-                                    Rectangle {
-                                        id: actionBtn
-                                        required property var modelData
-
-                                        height: 24
-                                        width: actionLbl.implicitWidth + 16
-                                        radius: 5
-                                        color: actionMouse.containsMouse ? "#6689b4fa" : "#3389b4fa"
-                                        border.color: "#4d89b4fa"
-                                        border.width: 1
-                                        Behavior on color { ColorAnimation { duration: 100 } }
-
-                                        Text {
-                                            id: actionLbl
-                                            anchors.centerIn: parent
-                                            text: actionBtn.modelData.text
-                                            color: "#ffffff"
-                                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                            font.pixelSize: 10
-                                            font.weight: Font.Medium
-                                        }
-
-                                        MouseArea {
-                                            id: actionMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: actionBtn.modelData.invoke()
-                                        }
+                                MouseArea {
+                                    id: qtMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        var id = qToggle.modelData.id;
+                                        if (id === "wifi") WifiDaemon.toggle();
+                                        else if (id === "bt") BluetoothDaemon.toggle();
+                                        else if (id === "vol") VolumeDaemon.toggleMute();
+                                        else if (id === "mic") MicDaemon.toggleMute();
+                                        else if (id === "night") ThemeDaemon.toggleNightLight();
+                                        else if (id === "theme") ThemeDaemon.toggleDarkMode();
+                                        else if (id === "dnd") notifRoot.dnd = !notifRoot.dnd;
                                     }
                                 }
                             }
                         }
-
-                        MouseArea {
-                            id: cardMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            z: -1
-                        }
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: notifRoot.unreadCount === 0
-                        text: "No notifications"
-                        color: "#585b70"
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 12
                     }
                 }
             }

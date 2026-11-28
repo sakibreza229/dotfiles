@@ -149,7 +149,7 @@ Scope {
 
                         Text {
                             text: "Authentication Required"
-                            color: "#ffffff"
+                            color: ThemeDaemon.textPrimary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 14
                             font.bold: true
@@ -259,7 +259,7 @@ Scope {
                                 id: passwordInput
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
-                                color: "#ffffff"
+                                color: ThemeDaemon.textPrimary
                                 selectionColor: ThemeDaemon.accent
                                 selectedTextColor: "#11111b"
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
@@ -349,7 +349,7 @@ Scope {
                         Text {
                             anchors.centerIn: parent
                             text: "Authenticate"
-                            color: "#ffffff"
+                            color: ThemeDaemon.textPrimary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 12
                             font.bold: true

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "../../daemon/system"
 import "../../daemon/theme"
 
 PanelWindow {
@@ -86,7 +87,7 @@ PanelWindow {
             Text {
                 Layout.leftMargin: 4
                 text: "Power Profile"
-                color: "#ffffff"
+                color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 12
                 font.weight: Font.Medium
@@ -125,7 +126,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: rowItem.modelData.name
-                            color: "#ffffff"
+                            color: ThemeDaemon.textPrimary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -150,6 +151,56 @@ PanelWindow {
                             powerProfilePanel.close();
                         }
                     }
+                }
+            }
+
+            // Divider
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: ThemeDaemon.border
+            }
+
+            // Battery Charging & Health Footer
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                spacing: 6
+
+                Rectangle {
+                    visible: BatteryDaemon.status !== "Charging"
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: BatteryDaemon.status === "Full" ? ThemeDaemon.accentGreen : ThemeDaemon.textSecondary
+                }
+
+                VectorIcon {
+                    visible: BatteryDaemon.status === "Charging"
+                    name: "bolt"
+                    color: ThemeDaemon.accentGreen
+                    size: 12
+                }
+
+                Text {
+                    text: BatteryDaemon.status
+                    color: BatteryDaemon.status === "Charging" ? ThemeDaemon.accentGreen : ThemeDaemon.textBody
+                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: "Health " + BatteryDaemon.health + "%"
+                    color: BatteryDaemon.health >= 80
+                        ? ThemeDaemon.accentGreen
+                        : (BatteryDaemon.health >= 60 ? ThemeDaemon.accentYellow : ThemeDaemon.accentRed)
+                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
                 }
             }
         }

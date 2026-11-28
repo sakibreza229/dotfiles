@@ -17,9 +17,11 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         text: "󰣇"
-        color: "#1793d1"
+        color: ThemeDaemon.accent
         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
         font.pixelSize: 15
+
+        Behavior on color { ColorAnimation { duration: 150 } }
     }
 
     MouseArea {

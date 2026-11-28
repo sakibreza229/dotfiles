@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Io
 import "daemon/wallpaper"
 import "daemon/theme"
+import "daemon/connectivity"
+import "daemon/system"
 import "statusbar"
 import "launcher"
 import "wallpaper"
@@ -40,17 +42,46 @@ ShellRoot {
         function close(): void { ClipboardTool.close(); }
     }
 
+    IpcHandler {
+        target: "theme"
+        function toggle(): void { themePicker.toggle(); }
+        function open(): void { themePicker.open(); }
+        function close(): void { themePicker.close(); }
+    }
+
     Launcher {
         id: launcher
         onCommandTriggered: commandId => {
             if (commandId === "wallpaper") {
                 wallpaperPicker.open();
+            } else if (commandId === "theme") {
+                themePicker.open();
+            } else if (commandId === "darkmode") {
+                ThemeDaemon.toggleDarkMode();
+            } else if (commandId === "nightlight") {
+                ThemeDaemon.toggleNightLight();
+            } else if (commandId === "clipboard") {
+                ClipboardTool.open();
+            } else if (commandId === "screenshot") {
+                ScreenshotTool.captureRegion();
+            } else if (commandId === "wifi") {
+                WifiDaemon.toggle();
+            } else if (commandId === "bluetooth") {
+                BluetoothDaemon.toggle();
+            } else if (commandId === "mute") {
+                VolumeDaemon.toggleMute();
+            } else if (commandId === "reload") {
+                Quickshell.execDetached(["sh", "-c", "pkill -x pactl || true; pkill -x quickshell || true; sleep 0.3; setsid -f quickshell -d >/dev/null 2>&1 </dev/null"]);
             }
         }
     }
 
     WallpaperPicker {
         id: wallpaperPicker
+    }
+
+    ThemePicker {
+        id: themePicker
     }
 
     Variants {
