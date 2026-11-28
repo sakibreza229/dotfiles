@@ -1,4 +1,5 @@
 import QtQuick
+import "../daemon/wallpaper"
 
 Item {
     id: root
@@ -6,8 +7,25 @@ Item {
     property string source: ""
     property ShaderEffectSource currentCapture: capture1
     property real transitionProgress: 1
-    property int duration: 650
+    property int duration: 900
     property size imageSourceSize: Qt.size(0, 0)
+    property int activeMode: 0
+    property int _lastRandomMode: -1
+    property real originX: 0.5
+    property real originY: 0.5
+
+    function pickTransitionParams() {
+        var modeName = WallpaperDaemon.transitionMode || "random";
+        var map = { "grow": 2, "outer": 3 };
+        if (modeName === "random") {
+            // Pure random: 70% grow, 30% outer
+            activeMode = (Math.random() < 0.70) ? 2 : 3;
+        } else {
+            activeMode = (map[modeName] !== undefined) ? map[modeName] : 2;
+        }
+        originX = 0.1 + Math.random() * 0.8;
+        originY = 0.1 + Math.random() * 0.8;
+    }
 
     onSourceChanged: {
         if (!source || source.length === 0) return;
@@ -17,6 +35,7 @@ Item {
             return;
         }
 
+        pickTransitionParams();
         transitionAnim.stop();
 
         if (transitionProgress < 1) {
@@ -40,7 +59,7 @@ Item {
         id: transitionAnim
         running: false
         duration: root.duration
-        easing.type: Easing.OutCubic
+        easing.type: Easing.InOutCubic
         to: 1
     }
 
@@ -98,9 +117,13 @@ Item {
         property Item from
         property Item to: live
         property real progress: root.transitionProgress
+        property real aspect: width / Math.max(1, height)
+        property real mode: root.activeMode
+        property real originX: root.originX
+        property real originY: root.originY
 
         anchors.fill: parent
         visible: root.transitionProgress < 1
-        fragmentShader: Qt.resolvedUrl("shaders/wipe.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("shaders/transition.frag.qsb")
     }
 }

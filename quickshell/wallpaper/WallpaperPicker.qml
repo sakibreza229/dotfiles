@@ -136,6 +136,33 @@ PanelWindow {
 
                 Item { Layout.fillWidth: true }
 
+                // Transition Style Selector Pill
+                Rectangle {
+                    Layout.preferredHeight: 26
+                    Layout.preferredWidth: transLabel.implicitWidth + 16
+                    radius: 6
+                    color: transMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        id: transLabel
+                        anchors.centerIn: parent
+                        text: "Anim: " + WallpaperDaemon.transitionMode
+                        color: ThemeDaemon.accentSecondary
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: transMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: WallpaperDaemon.cycleTransitionMode()
+                    }
+                }
+
                 // Random Wallpaper Button
                 Rectangle {
                     Layout.preferredHeight: 26

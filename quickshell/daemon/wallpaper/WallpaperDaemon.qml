@@ -9,7 +9,14 @@ Scope {
     property var wallpapers: []
     property string currentWallpaper: ""
     property string picturesDir: "/home/sr/Pictures/Wallpapers"
+    property string transitionMode: "random"
+    readonly property var transitionModes: ["random", "grow", "outer"]
     property var _scanBuffer: []
+
+    function cycleTransitionMode() {
+        var idx = transitionModes.indexOf(transitionMode);
+        transitionMode = transitionModes[(idx + 1) % transitionModes.length];
+    }
 
     function refreshWallpapers() {
         if (!scanProc.running) {

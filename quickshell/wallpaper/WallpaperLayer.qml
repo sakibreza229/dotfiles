@@ -26,6 +26,6 @@ PanelWindow {
     WallpaperTransition {
         anchors.fill: parent
         source: wallpaperLayer.source
-        duration: 850
+        duration: 1000
     }
 }
