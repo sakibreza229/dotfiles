@@ -7,6 +7,7 @@ import "daemon/theme"
 import "daemon/connectivity"
 import "daemon/system"
 import "statusbar"
+import "statusbar/widgets"
 import "launcher"
 import "wallpaper"
 import "tools"
@@ -16,10 +17,12 @@ ShellRoot {
     id: root
 
     PolkitDialog {}
+    OsdPopup {}
 
-    // Ensure ThemeDaemon and ClipboardTool initialize on startup
+    // Ensure ThemeDaemon, ClipboardTool, and ColorPickerTool initialize on startup
     readonly property color _themeAccent: ThemeDaemon.accent
     readonly property int _clipboardInit: ClipboardTool.history.length
+    readonly property bool _colorPickerInit: ColorPickerTool.isOpen
 
     IpcHandler {
         target: "launcher"

@@ -71,67 +71,67 @@ Scope {
     readonly property var presets: [
         {
             id: "wallpaper",
-            name: "Wallpaper (Dynamic)",
+            name: "Default (Dynamic)",
             bg: Colors.rawBg, surface: Colors.rawSurface, surfaceHigh: Colors.rawSurfaceHigh,
             onSurface: Colors.rawOnSurface, onSurfaceVar: Colors.rawOnSurfaceVar, outline: Colors.rawOutline,
             primary: Colors.rawPrimary, secondary: Colors.rawSecondary, tertiary: Colors.rawTertiary,
             error: Colors.rawError, warning: Colors.rawWarning, peach: Colors.rawPeach, green: Colors.rawGreen
         },
         {
-            id: "catppuccin",
-            name: "Catppuccin Mocha",
-            bg: "#181825", surface: "#1e1e2e", surfaceHigh: "#313244",
-            onSurface: "#cdd6f4", onSurfaceVar: "#a6adc8", outline: "#6c7086",
-            primary: "#89b4fa", secondary: "#cba6f7", tertiary: "#94e2d5",
-            error: "#f38ba8", warning: "#f9e2af", peach: "#fab387", green: "#a6e3a1"
+            id: "cyber-green",
+            name: "Cyber Green",
+            bg: "#0a110d", surface: "#101b14", surfaceHigh: "#192b20",
+            onSurface: "#7dffb3", onSurfaceVar: "#3fd682", outline: "#2d6b47",
+            primary: "#00ff88", secondary: "#39d98a", tertiary: "#7ef5b4",
+            error: "#ff4d6d", warning: "#ffd166", peach: "#ff9f68", green: "#00ff88"
         },
         {
-            id: "tokyo-night",
-            name: "Tokyo Night",
-            bg: "#16161e", surface: "#1a1b26", surfaceHigh: "#292e42",
-            onSurface: "#c0caf5", onSurfaceVar: "#a9b1d6", outline: "#565f89",
-            primary: "#7aa2f7", secondary: "#bb9af7", tertiary: "#7dcfff",
-            error: "#f7768e", warning: "#e0af68", peach: "#ff9e64", green: "#9ece6a"
+            id: "cyber-teal",
+            name: "Cyber Teal",
+            bg: "#091214", surface: "#0e1c20", surfaceHigh: "#162c32",
+            onSurface: "#6ef7e8", onSurfaceVar: "#32bfa8", outline: "#296966",
+            primary: "#00e5ff", secondary: "#2dd4bf", tertiary: "#67e8f9",
+            error: "#ff5370", warning: "#ffd166", peach: "#ff9e64", green: "#34d399"
         },
         {
-            id: "nord",
-            name: "Nord",
-            bg: "#242933", surface: "#2e3440", surfaceHigh: "#3b4252",
-            onSurface: "#eceff4", onSurfaceVar: "#d8dee9", outline: "#616e88",
-            primary: "#88c0d0", secondary: "#81a1c1", tertiary: "#8fbcbb",
-            error: "#bf616a", warning: "#ebcb8b", peach: "#d08770", green: "#a3be8c"
+            id: "crystal-purple",
+            name: "Crystal Purple",
+            bg: "#100c18", surface: "#171224", surfaceHigh: "#241c38",
+            onSurface: "#f2ebff", onSurfaceVar: "#c4b0e8", outline: "#574578",
+            primary: "#c084fc", secondary: "#a855f7", tertiary: "#e879f9",
+            error: "#fb7185", warning: "#fcd34d", peach: "#f4a261", green: "#6ee7b7"
         },
         {
-            id: "gruvbox",
-            name: "Gruvbox Dark",
-            bg: "#1d2021", surface: "#282828", surfaceHigh: "#3c3836",
-            onSurface: "#ebdbb2", onSurfaceVar: "#d5c4a1", outline: "#928374",
-            primary: "#83a598", secondary: "#d3869b", tertiary: "#8ec07c",
-            error: "#fb4934", warning: "#fabd2f", peach: "#fe8019", green: "#b8bb26"
+            id: "cyber-red",
+            name: "Cyber Red",
+            bg: "#14090b", surface: "#1e0e11", surfaceHigh: "#2f151b",
+            onSurface: "#ffebef", onSurfaceVar: "#e0a6b2", outline: "#6e3640",
+            primary: "#ff2a55", secondary: "#ff5c7c", tertiary: "#ff8fa3",
+            error: "#ff1e42", warning: "#ffb703", peach: "#ff7b54", green: "#4ade80"
         },
         {
-            id: "dracula",
-            name: "Dracula",
-            bg: "#1e1f29", surface: "#282a36", surfaceHigh: "#44475a",
-            onSurface: "#f8f8f2", onSurfaceVar: "#bfbfbf", outline: "#6272a4",
-            primary: "#bd93f9", secondary: "#ff79c6", tertiary: "#8be9fd",
-            error: "#ff5555", warning: "#f1fa8c", peach: "#ffb86c", green: "#50fa7b"
+            id: "pokkie-pink",
+            name: "Pokkie Pink",
+            bg: "#170e15", surface: "#221520", surfaceHigh: "#342031",
+            onSurface: "#ffedf7", onSurfaceVar: "#e3b3cf", outline: "#704260",
+            primary: "#ff70b8", secondary: "#f472b6", tertiary: "#fbcfe8",
+            error: "#ff4d6d", warning: "#fde047", peach: "#fda4af", green: "#86efac"
         },
         {
-            id: "rose-pine",
-            name: "Rosé Pine",
-            bg: "#191724", surface: "#1f1d2e", surfaceHigh: "#26233a",
-            onSurface: "#e0def4", onSurfaceVar: "#908caa", outline: "#6e6a86",
-            primary: "#c4a7e7", secondary: "#ebbcba", tertiary: "#9ccfd8",
-            error: "#eb6f92", warning: "#f6c177", peach: "#f6c177", green: "#31748f"
+            id: "solar-amber",
+            name: "Solar Amber",
+            bg: "#141008", surface: "#1f180c", surfaceHigh: "#302614",
+            onSurface: "#fff6e0", onSurfaceVar: "#dbc48f", outline: "#6e5a34",
+            primary: "#ffb000", secondary: "#f59e0b", tertiary: "#fcd34d",
+            error: "#ef4444", warning: "#fbbf24", peach: "#fb923c", green: "#84cc16"
         },
         {
-            id: "everforest",
-            name: "Everforest",
-            bg: "#232a2e", surface: "#2d353b", surfaceHigh: "#3d484d",
-            onSurface: "#d3c6aa", onSurfaceVar: "#9da9a0", outline: "#7a8478",
-            primary: "#a7c080", secondary: "#d699b6", tertiary: "#83c092",
-            error: "#e67e80", warning: "#dbbc7f", peach: "#e69875", green: "#a7c080"
+            id: "noir-mono",
+            name: "Monochrome (B&W)",
+            bg: "#0a0a0a", surface: "#141414", surfaceHigh: "#222222",
+            onSurface: "#f5f5f5", onSurfaceVar: "#a3a3a3", outline: "#525252",
+            primary: "#ffffff", secondary: "#d4d4d4", tertiary: "#a3a3a3",
+            error: "#d4d4d4", warning: "#e5e5e5", peach: "#bdbdbd", green: "#fafafa"
         }
     ]
 

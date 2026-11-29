@@ -46,7 +46,7 @@ QtObject {
     readonly property color borderSoft:      withAlpha(alphaBorderSoft, rawOnSurface)
     readonly property color borderOuter:     withAlpha(alphaBorderOuter, rawPrimary)
 
-    readonly property color textPrimary:     isDark ? "#ffffff" : "#11111b"
+    readonly property color textPrimary:     isDark ? rawOnSurface : "#11111b"
     readonly property color textBody:        rawOnSurface
     readonly property color textSecondary:   rawOnSurfaceVar
     readonly property color textMuted:       rawOutline

@@ -10,6 +10,7 @@ MediaWidget 1.0 MediaWidget.qml
 NightLightButton 1.0 NightLightButton.qml
 NotificationButton 1.0 NotificationButton.qml
 NotificationPanel 1.0 NotificationPanel.qml
+OsdPopup 1.0 OsdPopup.qml
 PerformancePanel 1.0 PerformancePanel.qml
 PerformanceWidget 1.0 PerformanceWidget.qml
 PowerButton 1.0 PowerButton.qml
