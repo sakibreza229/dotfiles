@@ -5,6 +5,7 @@ Item {
     id: root
 
     property string source: ""
+    property string _pendingSource: ""
     property ShaderEffectSource currentCapture: capture1
     property real transitionProgress: 1
     property int duration: 900
@@ -13,12 +14,20 @@ Item {
     property int _lastRandomMode: -1
     property real originX: 0.5
     property real originY: 0.5
+    property bool _transitionLocked: false
+
+    // Debounce timer — absorbs rapid switches, only applies the latest source
+    Timer {
+        id: debounce
+        interval: 80
+        repeat: false
+        onTriggered: root._applySource(root._pendingSource)
+    }
 
     function pickTransitionParams() {
         var modeName = WallpaperDaemon.transitionMode || "random";
         var map = { "grow": 2, "outer": 3 };
         if (modeName === "random") {
-            // Pure random: 70% grow, 30% outer
             activeMode = (Math.random() < 0.70) ? 2 : 3;
         } else {
             activeMode = (map[modeName] !== undefined) ? map[modeName] : 2;
@@ -27,11 +36,20 @@ Item {
         originY = 0.1 + Math.random() * 0.8;
     }
 
-    onSourceChanged: {
-        if (!source || source.length === 0) return;
+    function _applySource(src) {
+        if (!src || src.length === 0) return;
 
+        // First wallpaper — just load it, no transition needed
         if (live.source.toString().length === 0) {
-            live.source = source;
+            live.source = src;
+            return;
+        }
+
+        // Guard: if a transition just started (< 25% done), let it settle first
+        // by queueing this apply after the animation ticks forward a bit
+        if (_transitionLocked) {
+            _pendingSource = src;
+            debounce.restart();
             return;
         }
 
@@ -39,14 +57,22 @@ Item {
         transitionAnim.stop();
 
         if (transitionProgress < 1) {
+            // Mid-transition: snapshot the current blend as the new "from" frame
             currentCapture = currentCapture === capture1 ? capture2 : capture1;
             currentCapture.sourceItem = transition;
         } else {
             currentCapture.sourceItem = live;
         }
 
+        _transitionLocked = true;
         currentCapture.visible = true;
         currentCapture.scheduleUpdate();
+    }
+
+    onSourceChanged: {
+        if (!source || source.length === 0) return;
+        _pendingSource = source;
+        debounce.restart();
     }
 
     Component.onCompleted: {
@@ -73,8 +99,9 @@ Item {
             visible = false;
             transition.from = this;
             root.transitionProgress = 0;
-            live.source = root.source;
-            if (live.status === Image.Ready) {
+            root._transitionLocked = false;
+            live.source = root._pendingSource;
+            if (live.status === Image.Ready && live.source.toString() === root._pendingSource) {
                 transitionAnim.start();
             }
         }
@@ -90,8 +117,9 @@ Item {
             visible = false;
             transition.from = this;
             root.transitionProgress = 0;
-            live.source = root.source;
-            if (live.status === Image.Ready) {
+            root._transitionLocked = false;
+            live.source = root._pendingSource;
+            if (live.status === Image.Ready && live.source.toString() === root._pendingSource) {
                 transitionAnim.start();
             }
         }
@@ -106,7 +134,7 @@ Item {
         layer.enabled: true
 
         onStatusChanged: {
-            if (status === Image.Ready && source.toString() === root.source && root.transitionProgress < 1) {
+            if (status === Image.Ready && source.toString() === root._pendingSource && root.transitionProgress < 1) {
                 transitionAnim.start();
             }
         }
