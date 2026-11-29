@@ -17,8 +17,9 @@ ShellRoot {
 
     PolkitDialog {}
 
-    // Ensure ThemeDaemon initializes on startup
+    // Ensure ThemeDaemon and ClipboardTool initialize on startup
     readonly property color _themeAccent: ThemeDaemon.accent
+    readonly property int _clipboardInit: ClipboardTool.history.length
 
     IpcHandler {
         target: "launcher"
@@ -40,6 +41,13 @@ ShellRoot {
         function toggle(): void { ClipboardTool.toggle(); }
         function open(): void { ClipboardTool.open(); }
         function close(): void { ClipboardTool.close(); }
+    }
+
+    IpcHandler {
+        target: "emoji"
+        function toggle(): void { EmojiTool.toggle(); }
+        function open(): void { EmojiTool.open(); }
+        function close(): void { EmojiTool.close(); }
     }
 
     IpcHandler {

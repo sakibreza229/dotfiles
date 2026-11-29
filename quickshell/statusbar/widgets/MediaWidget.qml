@@ -172,6 +172,121 @@ Rectangle {
             }
         }
 
+        // Interactive Controls Row (reveals on hover at left with dot separator)
+        Row {
+            id: controlsRow
+            visible: mediaWidget.hasMedia
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            clip: true
+            width: mediaHover.hovered ? implicitWidth : 0
+            opacity: mediaHover.hovered ? 1 : 0
+
+            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+            // Previous Button
+            Rectangle {
+                width: 18
+                height: 18
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: prevMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
+
+                Behavior on color { ColorAnimation { duration: 100 } }
+
+                VectorIcon {
+                    anchors.centerIn: parent
+                    name: "prev"
+                    color: prevMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
+                    size: 11
+                }
+
+                MouseArea {
+                    id: prevMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoPrevious) {
+                            mediaWidget.activePlayer.previous();
+                        }
+                    }
+                }
+            }
+
+            // Circle Play / Pause Button (matches screenshot)
+            Rectangle {
+                width: 20
+                height: 20
+                radius: 10
+                anchors.verticalCenter: parent.verticalCenter
+                color: playMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.textBody
+                scale: playMouse.containsMouse ? 1.08 : 1.0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+
+                VectorIcon {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? 0 : 1
+                    name: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? "pause" : "play"
+                    color: ThemeDaemon.bgBase
+                    size: 10
+                }
+
+                MouseArea {
+                    id: playMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canTogglePlaying) {
+                            mediaWidget.activePlayer.togglePlaying();
+                        }
+                    }
+                }
+            }
+
+            // Next Button
+            Rectangle {
+                width: 18
+                height: 18
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: nextMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
+
+                Behavior on color { ColorAnimation { duration: 100 } }
+
+                VectorIcon {
+                    anchors.centerIn: parent
+                    name: "next"
+                    color: nextMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
+                    size: 11
+                }
+
+                MouseArea {
+                    id: nextMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoNext) {
+                            mediaWidget.activePlayer.next();
+                        }
+                    }
+                }
+            }
+
+            // Divider Dot
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "•"
+                color: ThemeDaemon.textMuted
+                font.pixelSize: 10
+            }
+        }
+
         // Marquee Media Title & Artist
         Item {
             id: marqueeBox
@@ -229,118 +344,6 @@ Rectangle {
                 onClicked: {
                     if (mediaWidget.activePlayer && mediaWidget.activePlayer.canRaise) {
                         mediaWidget.activePlayer.raise();
-                    }
-                }
-            }
-        }
-
-        // Interactive Controls Row (reveals on hover at right with dot separator)
-        Row {
-            id: controlsRow
-            visible: mediaWidget.hasMedia
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 3
-            clip: true
-            width: mediaHover.hovered ? implicitWidth : 0
-            opacity: mediaHover.hovered ? 1 : 0
-
-            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 150 } }
-
-            // Divider Dot
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: "#45475a"
-                font.pixelSize: 10
-            }
-
-            // Previous Button
-            Rectangle {
-                width: 18
-                height: 18
-                radius: 3
-                anchors.verticalCenter: parent.verticalCenter
-                color: prevMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-
-                VectorIcon {
-                    anchors.centerIn: parent
-                    name: "prev"
-                    color: prevMouse.containsMouse ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
-                    size: 11
-                }
-
-                MouseArea {
-                    id: prevMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoPrevious) {
-                            mediaWidget.activePlayer.previous();
-                        }
-                    }
-                }
-            }
-
-            // Play / Pause Button
-            Rectangle {
-                width: 18
-                height: 18
-                radius: 3
-                anchors.verticalCenter: parent.verticalCenter
-                color: playMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-
-                VectorIcon {
-                    anchors.centerIn: parent
-                    name: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? "pause" : "play"
-                    color: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? ThemeDaemon.accentGreen : ThemeDaemon.accent
-                    size: 11
-                }
-
-                MouseArea {
-                    id: playMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canTogglePlaying) {
-                            mediaWidget.activePlayer.togglePlaying();
-                        }
-                    }
-                }
-            }
-
-            // Next Button
-            Rectangle {
-                width: 18
-                height: 18
-                radius: 3
-                anchors.verticalCenter: parent.verticalCenter
-                color: nextMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-
-                VectorIcon {
-                    anchors.centerIn: parent
-                    name: "next"
-                    color: nextMouse.containsMouse ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
-                    size: 11
-                }
-
-                MouseArea {
-                    id: nextMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoNext) {
-                            mediaWidget.activePlayer.next();
-                        }
                     }
                 }
             }

@@ -157,7 +157,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 radius: 8
-                color: Colors.withAlpha("b3", Colors.rawSurface)
+                color: Colors.withAlpha("4d", Colors.rawSurface)
 
                 RowLayout {
                     anchors.fill: parent
@@ -284,8 +284,8 @@ PanelWindow {
                     height: 46
                     radius: 8
                     color: isSelected
-                        ? Colors.withAlpha("cc", Colors.rawSurfaceHigh)
-                        : (itemMouse.containsMouse ? Colors.withAlpha("99", Colors.rawSurfaceHigh) : Colors.withAlpha("b3", Colors.rawSurface))
+                        ? Qt.darker(Colors.withAlpha("99", Colors.rawBg), 1.45)
+                        : (itemMouse.containsMouse ? Qt.darker(Colors.withAlpha("80", Colors.rawBg), 1.3) : Colors.withAlpha("4d", Colors.rawSurface))
 
                     Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -377,24 +377,6 @@ PanelWindow {
                                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
-                            }
-                        }
-
-                        // Category pill in command mode
-                        Rectangle {
-                            visible: launcher.isCommandMode && (appItem.modelData.category || "").length > 0
-                            Layout.preferredHeight: 20
-                            Layout.preferredWidth: catText.implicitWidth + 12
-                            radius: 5
-                            color: ThemeDaemon.bgTrack
-
-                            Text {
-                                id: catText
-                                anchors.centerIn: parent
-                                text: launcher.isCommandMode ? (appItem.modelData.category || "") : ""
-                                color: ThemeDaemon.textSecondary
-                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                font.pixelSize: 10
                             }
                         }
                     }

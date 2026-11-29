@@ -301,16 +301,62 @@ Scope {
 
         var btopB64 = Qt.btoa(unescape(encodeURIComponent(btopTheme)));
 
+        // 3. Update cava dynamic theme
+        var cavaTheme =
+            "[color]\n" +
+            "background = 'default'\n" +
+            "gradient = 1\n" +
+            "gradient_count = 6\n" +
+            "gradient_color_1 = '" + ter + "'\n" +
+            "gradient_color_2 = '" + pri + "'\n" +
+            "gradient_color_3 = '" + sec + "'\n" +
+            "gradient_color_4 = '" + Colors.rawPeach + "'\n" +
+            "gradient_color_5 = '" + warn + "'\n" +
+            "gradient_color_6 = '" + err + "'\n";
+
+        var cavaB64 = Qt.btoa(unescape(encodeURIComponent(cavaTheme)));
+
         var hyprLua = "hl.config({ general = { col = { active_border = { colors = {'rgba(" + priNoHash + "ee)', 'rgba(" + secNoHash + "ee)'}, angle = 45 }, inactive_border = 'rgba(" + surfNoHash + "aa)' } } })";
 
         var cmd =
-            "mkdir -p ~/.config/kitty ~/.config/btop/themes ~/.cache/quickshell && " +
+            "mkdir -p ~/.config/kitty ~/.config/btop/themes ~/.config/cava/themes ~/.cache/quickshell && " +
             "printf '%s' '" + kittyB64 + "' | base64 -d > ~/.config/kitty/colors.conf && " +
             "printf '%s' '" + btopB64 + "' | base64 -d > ~/.config/btop/themes/dynamic.theme && " +
+            "printf '%s' '" + cavaB64 + "' | base64 -d > ~/.config/cava/themes/dynamic && " +
             "(pkill -USR1 -x kitty || true) && " +
+            "(pkill -USR2 -x cava || true) && " +
             "hyprctl eval \"" + hyprLua + "\" >/dev/null 2>&1 || true";
 
         Quickshell.execDetached(["sh", "-c", cmd]);
+    }
+
+    function hexToRgb(hex) {
+        var h = (hex || "#181825").replace("#", "");
+        return {
+            r: parseInt(h.substring(0, 2), 16) || 0,
+            g: parseInt(h.substring(2, 4), 16) || 0,
+            b: parseInt(h.substring(4, 6), 16) || 0
+        };
+    }
+
+    function rgbToHex(r, g, b) {
+        function toH(v) {
+            var s = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+            return s.length === 1 ? "0" + s : s;
+        }
+        return "#" + toH(r) + toH(g) + toH(b);
+    }
+
+    function harmonizeRed(priHex, isDark) {
+        // Blend a base red (#f38ba8 in dark, #d20f39 in light) with 22% of the wallpaper's primary color
+        var base = isDark ? { r: 243, g: 120, b: 145 } : { r: 210, g: 25, b: 57 };
+        var pri = hexToRgb(priHex);
+        var w = 0.22;
+        return rgbToHex(
+            base.r * (1 - w) + pri.r * w,
+            base.g * (1 - w) + pri.g * w,
+            base.b * (1 - w) + pri.b * w
+        );
     }
 
     Process {
@@ -339,7 +385,7 @@ Scope {
                     Colors.rawPrimary = c.color6 || c.color4 || "#89b4fa";
                     Colors.rawSecondary = c.color5 || "#cba6f7";
                     Colors.rawTertiary = c.color4 || c.color2 || "#94e2d5";
-                    Colors.rawError = c.color1 || "#f38ba8";
+                    Colors.rawError = themeDaemon.harmonizeRed(Colors.rawPrimary, themeDaemon.isDark);
                     Colors.rawWarning = c.color3 || "#f9e2af";
                     Colors.rawPeach = c.color11 || c.color3 || "#fab387";
                     Colors.rawGreen = c.color2 || "#a6e3a1";

@@ -658,6 +658,16 @@ Canvas {
             ctx.closePath();
             ctx.fill();
             break;
+
+        case "terminal":
+            ctx.beginPath();
+            ctx.roundedRect(2.0, 3.0, 12.0, 10.0, 1.8, 1.8);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(4.6, 6.2); ctx.lineTo(7.2, 8.0); ctx.lineTo(4.6, 9.8);
+            ctx.moveTo(8.4, 9.8); ctx.lineTo(11.4, 9.8);
+            ctx.stroke();
+            break;
         }
     }
 }

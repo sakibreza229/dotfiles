@@ -99,18 +99,48 @@ PanelWindow {
                 onClicked: root.launcherRequested()
             }
 
+            Rectangle {
+                width: 1
+                height: 16
+                radius: 0.5
+                color: ThemeDaemon.border
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
             WorkspaceWidget {}
 
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "•"
+                color: ThemeDaemon.textMuted
+                font.pixelSize: 9
+            }
+
             ActiveAppWidget {}
+
+            Text {
+                visible: systemTrayWidget.visible
+                anchors.verticalCenter: parent.verticalCenter
+                text: "•"
+                color: ThemeDaemon.textMuted
+                font.pixelSize: 9
+            }
 
             SystemTrayWidget {
                 id: systemTrayWidget
             }
-            
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "•"
+                color: ThemeDaemon.textMuted
+                font.pixelSize: 9
+            }
+
             QuickToolsWidget {
                 id: quickToolsWidget
                 screenRef: root.screen
-                panelAnchorX: leftSection.x + quickToolsWidget.x + root.margins.left
+                panelAnchorX: leftSection.x + quickToolsWidget.x + (quickToolsWidget.width / 2) + root.margins.left
             }
         }
 
@@ -120,6 +150,7 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 5
 
+            ScreenRecorderIndicatorWidget {}
             CoffeeButton {}
             NightLightButton {}
             DateTimeWidget {}
@@ -135,14 +166,38 @@ PanelWindow {
             spacing: 5
 
             ConnectivityWidget {}
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "•"
+                color: ThemeDaemon.textMuted
+                font.pixelSize: 9
+            }
+
             PerformanceWidget {
                 id: performanceWidget
                 screenRef: root.screen
                 panelAnchorX: rightSection.x + performanceWidget.x + root.margins.left
             }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "•"
+                color: ThemeDaemon.textMuted
+                font.pixelSize: 9
+            }
+
             SystemControlsWidget {
                 id: systemControlsWidget
             }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "•"
+                color: ThemeDaemon.textMuted
+                font.pixelSize: 9
+            }
+
             NotificationButton {
                 panel: notificationPanel
             }

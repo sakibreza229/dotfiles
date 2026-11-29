@@ -1,5 +1,6 @@
 ActiveAppWidget 1.0 ActiveAppWidget.qml
 ArchButton 1.0 ArchButton.qml
+ArchMenuPanel 1.0 ArchMenuPanel.qml
 AudioDevicePanel 1.0 AudioDevicePanel.qml
 ClipboardButton 1.0 ClipboardButton.qml
 CoffeeButton 1.0 CoffeeButton.qml
@@ -16,6 +17,7 @@ PowerPanel 1.0 PowerPanel.qml
 PowerProfilePanel 1.0 PowerProfilePanel.qml
 QuickToolsPanel 1.0 QuickToolsPanel.qml
 QuickToolsWidget 1.0 QuickToolsWidget.qml
+ScreenRecorderIndicatorWidget 1.0 ScreenRecorderIndicatorWidget.qml
 SystemControlsWidget 1.0 SystemControlsWidget.qml
 SystemTrayWidget 1.0 SystemTrayWidget.qml
 VectorIcon 1.0 VectorIcon.qml

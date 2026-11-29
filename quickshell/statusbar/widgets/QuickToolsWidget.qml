@@ -9,19 +9,56 @@ Rectangle {
     property var screenRef: null
     property real panelAnchorX: 12
 
-    readonly property var toolsCatalog: [
+    property var toolsCatalog: [
         { id: "clipboard",   name: "Clipboard Manager", icon: "clipboard",   color: ThemeDaemon.accentTertiary },
         { id: "emoji",       name: "Emoji Picker",      icon: "emoji",       color: ThemeDaemon.accentYellow },
         { id: "colorpicker", name: "Color Picker",      icon: "colorpicker", color: ThemeDaemon.accentSecondary },
         { id: "screenshot",  name: "Screenshot",        icon: "screenshot",  color: ThemeDaemon.accent },
         { id: "record",      name: "Screen Recorder",   icon: "record",      color: ThemeDaemon.accentRed },
-        { id: "ocr",         name: "Text Extractor",    icon: "ocr",         color: ThemeDaemon.accentGreen },
-        { id: "qr",          name: "QR Scanner",        icon: "qr",          color: ThemeDaemon.accentPeach },
-        { id: "calculator",  name: "Calculator",        icon: "calculator",  color: "#74c7ec" },
-        { id: "timer",       name: "Timer",             icon: "clock",       color: "#f5c2e7" }
+        { id: "timer",       name: "Timer",             icon: "clock",       color: ThemeDaemon.accentGreen }
     ]
 
-    property var pinnedIds: ["clipboard", "emoji"]
+    property var pinnedIds: ["clipboard", "screenshot"]
+
+    function moveTool(toolId, delta) {
+        var pIdx = pinnedIds.indexOf(toolId);
+        if (pIdx !== -1) {
+            var targetP = pIdx + delta;
+            if (targetP >= 0 && targetP < pinnedIds.length) {
+                var nextP = pinnedIds.slice();
+                var tmpP = nextP[pIdx];
+                nextP[pIdx] = nextP[targetP];
+                nextP[targetP] = tmpP;
+                pinnedIds = nextP;
+            }
+            return;
+        }
+
+        // Reorder among unpinned items in toolsCatalog
+        var unpinnedIndices = [];
+        for (var i = 0; i < toolsCatalog.length; i++) {
+            if (pinnedIds.indexOf(toolsCatalog[i].id) === -1) {
+                unpinnedIndices.push(i);
+            }
+        }
+        var curCatIdx = -1;
+        for (var j = 0; j < unpinnedIndices.length; j++) {
+            if (toolsCatalog[unpinnedIndices[j]].id === toolId) {
+                curCatIdx = j;
+                break;
+            }
+        }
+        var targetU = curCatIdx + delta;
+        if (curCatIdx !== -1 && targetU >= 0 && targetU < unpinnedIndices.length) {
+            var a = unpinnedIndices[curCatIdx];
+            var b = unpinnedIndices[targetU];
+            var nextC = toolsCatalog.slice();
+            var tmpC = nextC[a];
+            nextC[a] = nextC[b];
+            nextC[b] = tmpC;
+            toolsCatalog = nextC;
+        }
+    }
 
     function togglePinnedTool(toolId) {
         var next = pinnedIds.slice();
@@ -40,8 +77,16 @@ Rectangle {
     function runTool(toolId) {
         if (toolId === "clipboard") {
             ClipboardTool.toggle(quickToolsWidget.panelAnchorX);
+        } else if (toolId === "emoji") {
+            EmojiTool.toggle();
         } else if (toolId === "screenshot") {
             ScreenshotTool.captureRegion();
+        } else if (toolId === "colorpicker") {
+            ColorPickerTool.toggle();
+        } else if (toolId === "record") {
+            ScreenRecorderTool.toggle();
+        } else if (toolId === "timer") {
+            TimerTool.toggle();
         }
     }
 
@@ -67,28 +112,7 @@ Rectangle {
         pinnedIds: quickToolsWidget.pinnedIds
         onToolTriggered: toolId => quickToolsWidget.runTool(toolId)
         onPinToggled: toolId => quickToolsWidget.togglePinnedTool(toolId)
-    }
-
-    readonly property bool anyHovered: moreHover.hovered || quickToolsPanel.cardHovered
-
-    onAnyHoveredChanged: {
-        if (anyHovered) {
-            closeTimer.stop();
-            quickToolsPanel.open();
-        } else {
-            closeTimer.restart();
-        }
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 180
-        repeat: false
-        onTriggered: {
-            if (!quickToolsWidget.anyHovered) {
-                quickToolsPanel.close();
-            }
-        }
+        onMoveRequested: (toolId, delta) => quickToolsWidget.moveTool(toolId, delta)
     }
 
     height: 28
@@ -103,25 +127,29 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
 
-        // More Tools Indicator (Grid-Plus, opens QuickToolsPanel on hover)
+        // More Tools Button (Grid-Plus, toggles centered QuickToolsPanel)
         Rectangle {
             width: 20
             height: 20
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
-            color: (moreHover.hovered || quickToolsPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
+            color: (moreMouse.containsMouse || quickToolsPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
 
             Behavior on color { ColorAnimation { duration: 100 } }
-
-            HoverHandler {
-                id: moreHover
-            }
 
             VectorIcon {
                 anchors.centerIn: parent
                 name: "grid-plus"
                 color: quickToolsPanel.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
                 size: 13
+            }
+
+            MouseArea {
+                id: moreMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: quickToolsPanel.toggle()
             }
         }
 

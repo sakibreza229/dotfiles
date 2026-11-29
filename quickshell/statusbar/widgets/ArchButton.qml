@@ -10,9 +10,14 @@ Rectangle {
     width: 30
     height: 28
     radius: 6
-    color: archMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
+    color: (archMenuPanel.isOpen || archMouse.containsMouse) ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
     Behavior on color { ColorAnimation { duration: 120 } }
+
+    ArchMenuPanel {
+        id: archMenuPanel
+        onLauncherRequested: archButton.clicked()
+    }
 
     Text {
         anchors.centerIn: parent
@@ -29,6 +34,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: archButton.clicked()
+        onClicked: archMenuPanel.toggle()
     }
 }

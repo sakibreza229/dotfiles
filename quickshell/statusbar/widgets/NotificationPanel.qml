@@ -1,12 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import "../../daemon/theme"
 import "../../daemon/connectivity"
 import "../../daemon/system"
+import "../../daemon/performance"
+import "../../tools"
 
 Scope {
     id: notifRoot
@@ -81,9 +84,11 @@ Scope {
 
         radius: 14
         color: isCritical
-            ? Colors.withAlpha("55", Colors.rawError)
-            : (cardHover.hovered ? ThemeDaemon.bgHover : ThemeDaemon.bgPill)
-        border.color: isCritical ? ThemeDaemon.accentRed : ThemeDaemon.borderSoft
+            ? Colors.withAlpha(isPopup ? "d9" : "55", Colors.rawError)
+            : (isPopup
+                ? (cardHover.hovered ? Colors.withAlpha("f2", Colors.rawSurfaceHigh) : Colors.withAlpha("e6", Colors.rawBg))
+                : (cardHover.hovered ? ThemeDaemon.bgHover : ThemeDaemon.bgPill))
+        border.color: isCritical ? ThemeDaemon.accentRed : (isPopup ? ThemeDaemon.border : ThemeDaemon.borderSoft)
         border.width: 1
 
         implicitHeight: innerCol.implicitHeight + 22
@@ -465,6 +470,159 @@ Scope {
                 anchors.margins: 14
                 spacing: 10
 
+                // User Profile + Uptime + Power Actions Header Card
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: userRow.implicitHeight + 18
+                    radius: 14
+                    color: ThemeDaemon.bgPill
+                    border.color: ThemeDaemon.borderSoft
+                    border.width: 1
+
+                    RowLayout {
+                        id: userRow
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            margins: 10
+                        }
+                        spacing: 12
+
+                        // Circular User Avatar (~/.face)
+                        Item {
+                            Layout.preferredWidth: 58
+                            Layout.preferredHeight: 58
+
+                            Image {
+                                id: avatarImg
+                                anchors.fill: parent
+                                source: "file://" + Quickshell.env("HOME") + "/.face"
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                visible: false
+                            }
+
+                            Rectangle {
+                                id: avatarMask
+                                anchors.fill: parent
+                                radius: 29
+                                visible: false
+                                layer.enabled: true
+                            }
+
+                            MultiEffect {
+                                anchors.fill: parent
+                                source: avatarImg
+                                maskEnabled: true
+                                maskSource: avatarMask
+                                visible: avatarImg.status === Image.Ready
+                            }
+
+                            // Fallback avatar if ~/.face missing
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 29
+                                visible: avatarImg.status !== Image.Ready
+                                color: Colors.withAlpha("33", Colors.rawPrimary)
+                                border.color: ThemeDaemon.border
+                                border.width: 1
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: (Quickshell.env("USER") || "U").charAt(0).toUpperCase()
+                                    color: ThemeDaemon.accent
+                                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                    font.pixelSize: 20
+                                    font.bold: true
+                                }
+                            }
+                        }
+
+                        // Username + Uptime + Power Action Pill
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: Quickshell.env("USER") || "user"
+                                color: ThemeDaemon.accent
+                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                font.pixelSize: 15
+                                font.bold: true
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "up " + UptimeDaemon.uptimeStr
+                                color: ThemeDaemon.textSecondary
+                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                Layout.topMargin: 2
+                                radius: 14
+                                color: Colors.withAlpha("66", Colors.rawBg)
+                                border.color: ThemeDaemon.borderSoft
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    spacing: 2
+
+                                    Repeater {
+                                        model: [
+                                            { icon: "power",     color: ThemeDaemon.accentRed,       cmd: ["systemctl", "poweroff"] },
+                                            { icon: "logout",    color: ThemeDaemon.accentPeach,     cmd: ["hyprctl", "dispatch", "exit"] },
+                                            { icon: "lock",      color: ThemeDaemon.accent,          cmd: ["sh", "-c", "command -v hyprlock >/dev/null 2>&1 && hyprlock || loginctl lock-session"] },
+                                            { icon: "restart",   color: ThemeDaemon.accentSecondary, cmd: ["systemctl", "reboot"] },
+                                            { icon: "moon",      color: ThemeDaemon.accentGreen,     cmd: ["systemctl", "suspend"] },
+                                            { icon: "hibernate", color: ThemeDaemon.accentTertiary,  cmd: ["systemctl", "hibernate"] }
+                                        ]
+
+                                        delegate: Rectangle {
+                                            id: pBtn
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 22
+                                            radius: 11
+                                            color: pMouse.containsMouse ? ThemeDaemon.bgHover : "transparent"
+                                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                                            VectorIcon {
+                                                anchors.centerIn: parent
+                                                name: pBtn.modelData.icon
+                                                color: pBtn.modelData.color
+                                                size: 13
+                                            }
+
+                                            MouseArea {
+                                                id: pMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    var cmd = pBtn.modelData.cmd;
+                                                    notifRoot.close();
+                                                    Quickshell.execDetached(cmd);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Caelestia-style Minimal Header: Animated Count + "notifications" / "Notifications"
                 RowLayout {
                     Layout.fillWidth: true
@@ -491,6 +649,83 @@ Scope {
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         elide: Text.ElideRight
+                    }
+                }
+
+                // Active Screen Recording Banner (shows elapsed time + Stop button)
+                Rectangle {
+                    visible: ScreenRecorderTool.isRecording
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
+                    radius: 10
+                    color: Qt.rgba(ThemeDaemon.accentRed.r, ThemeDaemon.accentRed.g, ThemeDaemon.accentRed.b, 0.16)
+                    border.color: Qt.rgba(ThemeDaemon.accentRed.r, ThemeDaemon.accentRed.g, ThemeDaemon.accentRed.b, 0.45)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors {
+                            fill: parent
+                            leftMargin: 12
+                            rightMargin: 8
+                        }
+                        spacing: 8
+
+                        Rectangle {
+                            width: 8
+                            height: 8
+                            radius: 4
+                            color: ThemeDaemon.accentRed
+
+                            SequentialAnimation on opacity {
+                                running: ScreenRecorderTool.isRecording
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 0.2; duration: 550 }
+                                NumberAnimation { to: 1.0; duration: 550 }
+                            }
+                        }
+
+                        Text {
+                            text: "Recording"
+                            color: ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: ScreenRecorderTool.formattedTime
+                            color: ThemeDaemon.accentRed
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                        }
+
+                        Rectangle {
+                            width: 48
+                            height: 22
+                            radius: 6
+                            color: notifRecStopMouse.containsMouse ? Qt.lighter(ThemeDaemon.accentRed, 1.1) : ThemeDaemon.accentRed
+
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Stop"
+                                color: "#ffffff"
+                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+
+                            MouseArea {
+                                id: notifRecStopMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ScreenRecorderTool.stopRecording()
+                            }
+                        }
                     }
                 }
 

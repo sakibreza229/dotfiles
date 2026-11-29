@@ -10,11 +10,37 @@ Scope {
     property int currentWsId: 1
     property string activeTitle: ""
     property string activeAppClass: ""
+    property bool activeFloating: false
+    property bool activePinned: false
     property var occupiedWorkspaces: ({})
 
     function switchWorkspace(id) {
         Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + id + " })"]);
         Quickshell.execDetached(["hyprctl", "dispatch", "workspace", String(id)]);
+    }
+
+    function refreshActiveWindow() {
+        if (!initWindowProc.running) {
+            initWindowProc.running = true;
+        }
+    }
+
+    function toggleActiveFloat() {
+        activeFloating = !activeFloating;
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.float({ action = 'toggle' })"]);
+    }
+
+    function toggleActivePin() {
+        activePinned = !activePinned;
+        Quickshell.execDetached(["sh", "-c", "hyprctl dispatch \"hl.dsp.window.pin()\" >/dev/null 2>&1 || hyprctl dispatch pin active >/dev/null 2>&1 || true"]);
+    }
+
+    function moveActiveToWorkspace(id) {
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.move({ workspace = " + id + " })"]);
+    }
+
+    function closeActiveWindow() {
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.close()"]);
     }
 
     function refreshWorkspaces() {
@@ -54,6 +80,8 @@ Scope {
                     if (obj.class) hyprDaemon.activeAppClass = obj.class;
                     if (obj.title) hyprDaemon.activeTitle = obj.title;
                     if (obj.workspace && obj.workspace.id) hyprDaemon.currentWsId = obj.workspace.id;
+                    hyprDaemon.activeFloating = (obj.floating === true);
+                    hyprDaemon.activePinned = (obj.pinned === true);
                 } catch(e) {}
             }
         }
@@ -82,6 +110,7 @@ Scope {
                     var title = (comma !== -1) ? rest.substring(comma + 1).trim() : "";
                     hyprDaemon.activeAppClass = cls;
                     hyprDaemon.activeTitle = title;
+                    hyprDaemon.refreshActiveWindow();
                 }
             }
         }

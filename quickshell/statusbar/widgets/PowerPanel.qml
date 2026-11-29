@@ -70,7 +70,7 @@ PanelWindow {
             ShapePath {
                 strokeWidth: 0
                 strokeColor: "transparent"
-                fillColor: ThemeDaemon.bgElevated
+                fillColor: ThemeDaemon.bgBase
 
                 startX: dockWrap.bodyWidth
                 startY: 0
