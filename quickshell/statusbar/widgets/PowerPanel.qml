@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import "../../daemon/theme"
 
@@ -9,28 +10,19 @@ PanelWindow {
     property bool isOpen: false
 
     readonly property var actions: [
-        { id: "lock",      label: "Lock",      icon: "lock",      color: ThemeDaemon.accentYellow, cmd: ["sh", "-c", "command -v hyprlock >/dev/null 2>&1 && hyprlock || loginctl lock-session"] },
-        { id: "logout",    label: "Logout",    icon: "logout",    color: ThemeDaemon.accentGreen, cmd: ["hyprctl", "dispatch", "exit"] },
-        { id: "sleep",     label: "Sleep",     icon: "moon",      color: ThemeDaemon.accent, cmd: ["systemctl", "suspend"] },
+        { id: "lock",      label: "Lock",      icon: "lock",      color: ThemeDaemon.accentYellow,    cmd: ["sh", "-c", "command -v hyprlock >/dev/null 2>&1 && hyprlock || loginctl lock-session"] },
+        { id: "logout",    label: "Logout",    icon: "logout",    color: ThemeDaemon.accentGreen,     cmd: ["hyprctl", "dispatch", "exit"] },
+        { id: "sleep",     label: "Sleep",     icon: "moon",      color: ThemeDaemon.accent,          cmd: ["systemctl", "suspend"] },
         { id: "hibernate", label: "Hibernate", icon: "hibernate", color: ThemeDaemon.accentSecondary, cmd: ["systemctl", "hibernate"] },
-        { id: "restart",   label: "Restart",   icon: "restart",   color: ThemeDaemon.accentPeach, cmd: ["systemctl", "reboot"] },
-        { id: "shutdown",  label: "Shutdown",  icon: "power",     color: ThemeDaemon.accentRed, cmd: ["systemctl", "poweroff"] }
+        { id: "restart",   label: "Restart",   icon: "restart",   color: ThemeDaemon.accentPeach,     cmd: ["systemctl", "reboot"] },
+        { id: "shutdown",  label: "Shutdown",  icon: "power",     color: ThemeDaemon.accentRed,       cmd: ["systemctl", "poweroff"] }
     ]
 
-    function open() {
-        isOpen = true;
-    }
+    function open()   { isOpen = true;  }
+    function close()  { isOpen = false; }
+    function toggle() { isOpen ? close() : open(); }
 
-    function close() {
-        isOpen = false;
-    }
-
-    function toggle() {
-        if (isOpen) close();
-        else open();
-    }
-
-    visible: isOpen || card.opacity > 0.01
+    visible: isOpen || dockWrap.opacity > 0.01
     anchors {
         top: true
         bottom: true
@@ -47,79 +39,141 @@ PanelWindow {
         onClicked: powerPanel.close()
     }
 
-    Rectangle {
-        id: card
+    Item {
+        id: dockWrap
+
+        readonly property int earSize: 28
+        readonly property int cornerRadius: 20
+        readonly property int bodyWidth: 74
+        readonly property int bodyHeight: contentCol.implicitHeight + 24
+
         anchors.right: parent.right
-        anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
-        width: contentGrid.implicitWidth + 20
-        height: contentGrid.implicitHeight + 20
-        radius: 12
-        color: ThemeDaemon.bgBase
-        border.color: ThemeDaemon.border
-        border.width: 1
+        width: bodyWidth
+        height: bodyHeight + earSize * 2
 
         focus: powerPanel.isOpen
         Keys.onEscapePressed: powerPanel.close()
 
         opacity: powerPanel.isOpen ? 1.0 : 0.0
-
         transform: Translate {
-            x: powerPanel.isOpen ? 0 : 40
+            x: powerPanel.isOpen ? 0 : 80
             Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         }
+        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        // Concave-ear dock silhouette matching the screenshot
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillColor: ThemeDaemon.bgElevated
+
+                startX: dockWrap.bodyWidth
+                startY: 0
+
+                // Top-right concave flare into screen edge
+                PathQuad {
+                    x: dockWrap.bodyWidth - dockWrap.earSize
+                    y: dockWrap.earSize
+                    controlX: dockWrap.bodyWidth
+                    controlY: dockWrap.earSize
+                }
+                // Top edge
+                PathLine {
+                    x: dockWrap.cornerRadius
+                    y: dockWrap.earSize
+                }
+                // Top-left convex corner
+                PathQuad {
+                    x: 0
+                    y: dockWrap.earSize + dockWrap.cornerRadius
+                    controlX: 0
+                    controlY: dockWrap.earSize
+                }
+                // Left edge
+                PathLine {
+                    x: 0
+                    y: dockWrap.earSize + dockWrap.bodyHeight - dockWrap.cornerRadius
+                }
+                // Bottom-left convex corner
+                PathQuad {
+                    x: dockWrap.cornerRadius
+                    y: dockWrap.earSize + dockWrap.bodyHeight
+                    controlX: 0
+                    controlY: dockWrap.earSize + dockWrap.bodyHeight
+                }
+                // Bottom edge
+                PathLine {
+                    x: dockWrap.bodyWidth - dockWrap.earSize
+                    y: dockWrap.earSize + dockWrap.bodyHeight
+                }
+                // Bottom-right concave flare into screen edge
+                PathQuad {
+                    x: dockWrap.bodyWidth
+                    y: dockWrap.earSize * 2 + dockWrap.bodyHeight
+                    controlX: dockWrap.bodyWidth
+                    controlY: dockWrap.earSize + dockWrap.bodyHeight
+                }
+                // Close along screen edge
+                PathLine {
+                    x: dockWrap.bodyWidth
+                    y: 0
+                }
+            }
+        }
 
         MouseArea {
             anchors.fill: parent
         }
 
-        GridLayout {
-            id: contentGrid
+        ColumnLayout {
+            id: contentCol
             anchors.centerIn: parent
-            columns: 1
-            rowSpacing: 8
+            anchors.horizontalCenterOffset: 0
+            spacing: 7
 
             Repeater {
                 model: powerPanel.actions
 
                 delegate: Rectangle {
-                    id: actionBtn
+                    id: squircle
                     required property var modelData
 
-                    Layout.preferredWidth: 82
-                    Layout.preferredHeight: 74
-                    radius: 10
-                    color: btnMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
-                    border.color: btnMouse.containsMouse ? modelData.color : ThemeDaemon.borderSoft
-                    border.width: 1
+                    Layout.preferredWidth: 56
+                    Layout.preferredHeight: 52
+                    radius: 14
+                    color: btnMouse.containsMouse ? modelData.color : ThemeDaemon.bgPill
+                    scale: btnMouse.containsMouse ? 1.06 : 1.0
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
 
                     ColumnLayout {
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: 3
 
                         VectorIcon {
                             Layout.alignment: Qt.AlignHCenter
-                            name: actionBtn.modelData.icon
-                            color: actionBtn.modelData.color
-                            size: btnMouse.containsMouse ? 26 : 24
+                            name: squircle.modelData.icon
+                            color: btnMouse.containsMouse ? ThemeDaemon.bgBase : squircle.modelData.color
+                            size: 18
 
-                            Behavior on size { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+                            Behavior on color { ColorAnimation { duration: 140 } }
                         }
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: actionBtn.modelData.label
-                            color: btnMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
+                            text: squircle.modelData.label
+                            color: btnMouse.containsMouse ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                            font.pixelSize: 10
+                            font.pixelSize: 9
                             font.weight: Font.Medium
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: 140 } }
                         }
                     }
 
@@ -129,7 +183,7 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            var cmd = actionBtn.modelData.cmd;
+                            var cmd = squircle.modelData.cmd;
                             powerPanel.close();
                             Quickshell.execDetached(cmd);
                         }

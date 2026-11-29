@@ -212,9 +212,9 @@ Scope {
         if (!path || path.length === 0) return;
         if (!force && path === _lastWallpaper) return;
         _lastWallpaper = path;
-        matugenProc.targetPath = path;
-        if (!matugenProc.running) {
-            matugenProc.running = true;
+        walProc.targetPath = path;
+        if (!walProc.running) {
+            walProc.running = true;
         }
     }
 
@@ -314,38 +314,35 @@ Scope {
     }
 
     Process {
-        id: matugenProc
+        id: walProc
         property string targetPath: ""
         command: [
-            "matugen", "image", targetPath,
-            "--json", "hex",
-            "--dry-run",
-            "--source-color-index", "0"
+            "sh", "-c",
+            "~/.local/bin/wal -i \"$1\" " + (themeDaemon.isDark ? "" : "-l ") + "-n -q -s -t && cat ~/.cache/wal/colors.json",
+            "wal", targetPath
         ]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     var parsed = JSON.parse(text.trim());
-                    var c = parsed.colors;
-                    if (!c) return;
-                    var modeKey = themeDaemon.isDark ? "dark" : "light";
-                    function pick(name, fallback) {
-                        return (c[name] && c[name][modeKey] && c[name][modeKey].color) ? c[name][modeKey].color : fallback;
-                    }
-                    Colors.rawBg = pick("surface_container_lowest", pick("background", "#181825"));
-                    Colors.rawSurface = pick("surface_container", "#1e1e2e");
-                    Colors.rawSurfaceHigh = pick("surface_container_highest", "#313244");
-                    Colors.rawOnSurface = pick("on_surface", "#cdd6f4");
-                    Colors.rawOnSurfaceVar = pick("on_surface_variant", "#a6adc8");
-                    Colors.rawOutline = pick("outline", "#6c7086");
-                    Colors.rawPrimary = pick("primary", "#89b4fa");
-                    Colors.rawSecondary = pick("secondary", "#cba6f7");
-                    Colors.rawTertiary = pick("tertiary", "#94e2d5");
-                    Colors.rawError = pick("error", "#f38ba8");
-                    Colors.rawWarning = pick("tertiary_fixed", "#f9e2af");
-                    Colors.rawPeach = pick("secondary_fixed_dim", "#fab387");
-                    Colors.rawGreen = pick("tertiary", "#a6e3a1");
+                    var sp = parsed.special || {};
+                    var c = parsed.colors || {};
+                    if (!c.color0) return;
+
+                    Colors.rawBg = sp.background || c.color0 || "#181825";
+                    Colors.rawSurface = c.color0 || "#1e1e2e";
+                    Colors.rawSurfaceHigh = c.color8 || "#313244";
+                    Colors.rawOnSurface = sp.foreground || c.color15 || "#cdd6f4";
+                    Colors.rawOnSurfaceVar = c.color7 || "#a6adc8";
+                    Colors.rawOutline = c.color8 || "#6c7086";
+                    Colors.rawPrimary = c.color6 || c.color4 || "#89b4fa";
+                    Colors.rawSecondary = c.color5 || "#cba6f7";
+                    Colors.rawTertiary = c.color4 || c.color2 || "#94e2d5";
+                    Colors.rawError = c.color1 || "#f38ba8";
+                    Colors.rawWarning = c.color3 || "#f9e2af";
+                    Colors.rawPeach = c.color11 || c.color3 || "#fab387";
+                    Colors.rawGreen = c.color2 || "#a6e3a1";
 
                     themeDaemon.applyExternalThemes();
                 } catch (e) {}

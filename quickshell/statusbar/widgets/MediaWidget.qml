@@ -199,9 +199,11 @@ Rectangle {
                 x: marqueeBox.needScroll ? -marqueeBox.scrollPos : 0
                 anchors.verticalCenter: parent.verticalCenter
                 text: mediaWidget.mediaTitleString
-                color: ThemeDaemon.textPrimary
+                color: mediaHover.hovered ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 11
+
+                Behavior on color { ColorAnimation { duration: 150 } }
 
                 onTextChanged: {
                     marqueeBox.scrollPos = 0;
@@ -214,9 +216,11 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: marqueeBox.needScroll
                 text: marqueeText.text
-                color: ThemeDaemon.textPrimary
+                color: mediaHover.hovered ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 11
+
+                Behavior on color { ColorAnimation { duration: 150 } }
             }
 
             MouseArea {
