@@ -2,9 +2,9 @@
 background = 'default'
 gradient = 1
 gradient_count = 6
-gradient_color_1 = '#F95F62'
-gradient_color_2 = '#FCA05E'
-gradient_color_3 = '#FC8D51'
-gradient_color_4 = '#FC7056'
-gradient_color_5 = '#FC7056'
-gradient_color_6 = '#f58186'
+gradient_color_1 = '#2D7468'
+gradient_color_2 = '#36A698'
+gradient_color_3 = '#42725C'
+gradient_color_4 = '#26635D'
+gradient_color_5 = '#26635D'
+gradient_color_6 = '#c98293'

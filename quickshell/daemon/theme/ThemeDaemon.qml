@@ -197,11 +197,6 @@ Scope {
     Connections {
         target: WallpaperDaemon
         function onCurrentWallpaperChanged() {
-            if (themeDaemon._presetLoaded && themeDaemon.activePreset !== "wallpaper" && themeDaemon._lastWallpaper.length > 0) {
-                // User explicitly switched wallpaper -> switch back to dynamic wallpaper theme
-                themeDaemon.activePreset = "wallpaper";
-                themeDaemon.savePreset("wallpaper");
-            }
             if (themeDaemon.activePreset === "wallpaper") {
                 themeDaemon.updateFromWallpaper(WallpaperDaemon.currentWallpaper, false);
             }
