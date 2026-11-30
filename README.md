@@ -13,3 +13,6 @@ Personal **Arch Linux + Hyprland** dotfiles powered by **Quickshell**, **pywal16
 
 ## Upcoming
 See [PLANNING.md](PLANNING.md) for upcoming features and improvements.
+
+## License
+Licensed under the [MIT License](LICENSE).
