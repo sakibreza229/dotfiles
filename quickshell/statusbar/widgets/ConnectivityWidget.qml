@@ -7,6 +7,10 @@ Rectangle {
 
     property bool expanded: false
 
+    WifiPanel {
+        id: wifiPanel
+    }
+
     height: 28
     width: connRow.implicitWidth + 10
     radius: 6
@@ -73,8 +77,15 @@ Rectangle {
                 id: wifiMouse
                 anchors.fill: parent
                 hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: WifiDaemon.toggle()
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        WifiDaemon.toggle();
+                    } else {
+                        wifiPanel.toggle();
+                    }
+                }
             }
         }
 

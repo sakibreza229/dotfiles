@@ -26,4 +26,5 @@ SystemControlsWidget 1.0 SystemControlsWidget.qml
 SystemTrayWidget 1.0 SystemTrayWidget.qml
 TimeWidget 1.0 TimeWidget.qml
 VectorIcon 1.0 VectorIcon.qml
+WifiPanel 1.0 WifiPanel.qml
 WorkspaceWidget 1.0 WorkspaceWidget.qml

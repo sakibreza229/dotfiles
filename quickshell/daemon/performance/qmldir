@@ -1,4 +1,5 @@
 singleton CpuDaemon 1.0 CpuDaemon.qml
+singleton GpuDaemon 1.0 GpuDaemon.qml
 singleton RamDaemon 1.0 RamDaemon.qml
 singleton StorageDaemon 1.0 StorageDaemon.qml
 singleton NetworkDaemon 1.0 NetworkDaemon.qml

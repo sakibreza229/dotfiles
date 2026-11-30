@@ -13,10 +13,13 @@ Rectangle {
         screenRef: perfWidget.screenRef
         anchorX: perfWidget.panelAnchorX
         metricsModel: [
-            { label: "Network",  value: NetworkDaemon.netSpeedStr,     icon: "network", color: ThemeDaemon.accentSecondary },
+            { label: "CPU",      value: CpuDaemon.cpuPct + "%",        icon: "cpu",     color: ThemeDaemon.accent },
             { label: "CPU Temp", value: CpuDaemon.cpuTempStr,          icon: "flame",   color: ThemeDaemon.accentRed },
-            { label: "Memory",   value: RamDaemon.ramDetailStr,        icon: "ram",     color: ThemeDaemon.accentGreen },
+            { label: "GPU",      value: GpuDaemon.gpuDetailStr,        icon: "cpu",     color: ThemeDaemon.accentTertiary },
+            { label: "RAM",      value: RamDaemon.ramDetailStr,        icon: "ram",     color: ThemeDaemon.accentGreen },
+            { label: "Swap",     value: RamDaemon.swapDetailStr,       icon: "ram",     color: ThemeDaemon.accentSecondary },
             { label: "Storage",  value: StorageDaemon.diskDetailStr,   icon: "disk",    color: ThemeDaemon.accentYellow },
+            { label: "Network",  value: NetworkDaemon.netSpeedStr,     icon: "network", color: ThemeDaemon.accentSecondary },
             { label: "Uptime",   value: UptimeDaemon.uptimeStr,        icon: "clock",   color: ThemeDaemon.accent }
         ]
     }
@@ -94,7 +97,7 @@ Rectangle {
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "ram"
-                color: ThemeDaemon.accentGreen
+                color: ThemeDaemon.accent
                 size: 13
             }
 
@@ -123,7 +126,7 @@ Rectangle {
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "disk"
-                color: ThemeDaemon.accentYellow
+                color: ThemeDaemon.accent
                 size: 13
             }
 

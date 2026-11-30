@@ -83,7 +83,7 @@ Scope {
             bg: "#0a110d", surface: "#101b14", surfaceHigh: "#192b20",
             onSurface: "#7dffb3", onSurfaceVar: "#3fd682", outline: "#2d6b47",
             primary: "#00ff88", secondary: "#39d98a", tertiary: "#7ef5b4",
-            error: "#ff4d6d", warning: "#ffd166", peach: "#ff9f68", green: "#00ff88"
+            error: "#ff4d6d", warning: "#00ff88", peach: "#39d98a", green: "#00ff88"
         },
         {
             id: "cyber-teal",
@@ -91,7 +91,7 @@ Scope {
             bg: "#091214", surface: "#0e1c20", surfaceHigh: "#162c32",
             onSurface: "#6ef7e8", onSurfaceVar: "#32bfa8", outline: "#296966",
             primary: "#00e5ff", secondary: "#2dd4bf", tertiary: "#67e8f9",
-            error: "#ff5370", warning: "#ffd166", peach: "#ff9e64", green: "#34d399"
+            error: "#ff5370", warning: "#00e5ff", peach: "#2dd4bf", green: "#34d399"
         },
         {
             id: "crystal-purple",
