@@ -5,10 +5,20 @@ import "../../daemon/theme"
 Rectangle {
     id: connectivityWidget
 
+    property var screenRef: null
+    property real panelAnchorX: 12
     property bool expanded: false
 
     WifiPanel {
         id: wifiPanel
+        screenRef: connectivityWidget.screenRef
+        anchorX: connectivityWidget.panelAnchorX
+    }
+
+    BluetoothPanel {
+        id: btPanel
+        screenRef: connectivityWidget.screenRef
+        anchorX: connectivityWidget.panelAnchorX
     }
 
     height: 28
@@ -83,6 +93,7 @@ Rectangle {
                     if (mouse.button === Qt.RightButton) {
                         WifiDaemon.toggle();
                     } else {
+                        if (btPanel.isOpen) btPanel.close();
                         wifiPanel.toggle();
                     }
                 }
@@ -110,8 +121,16 @@ Rectangle {
                 id: btMouse
                 anchors.fill: parent
                 hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: BluetoothDaemon.toggle()
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        BluetoothDaemon.toggle();
+                    } else {
+                        if (wifiPanel.isOpen) wifiPanel.close();
+                        btPanel.toggle();
+                    }
+                }
             }
         }
 

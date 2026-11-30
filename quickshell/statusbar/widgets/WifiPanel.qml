@@ -9,8 +9,12 @@ PanelWindow {
     id: wifiPanel
 
     property bool isOpen: false
+    property var screenRef: null
+    property real anchorX: 12
     property string promptSsid: ""
     property bool showPassword: false
+
+    screen: screenRef
 
     anchors {
         top: true
@@ -58,16 +62,20 @@ PanelWindow {
 
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: 370
-        height: 460
-        radius: 16
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: 6
+        anchors.leftMargin: Math.max(8, Math.min((wifiPanel.width - width - 8), wifiPanel.anchorX))
+        width: 340
+        height: 440
+        radius: 14
         color: ThemeDaemon.bgElevated
         border.color: ThemeDaemon.border
         border.width: 1
 
         opacity: wifiPanel.isOpen ? 1.0 : 0.0
-        scale: wifiPanel.isOpen ? 1.0 : 0.95
+        scale: wifiPanel.isOpen ? 1.0 : 0.96
+        transformOrigin: Item.TopLeft
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 

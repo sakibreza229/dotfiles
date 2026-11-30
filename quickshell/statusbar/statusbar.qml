@@ -167,7 +167,9 @@ PanelWindow {
                     anchors.centerIn: parent
                     spacing: 6
 
-                    DateWidget {}
+                    DateWidget {
+                        screenRef: root.screen
+                    }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -191,7 +193,11 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
 
-            ConnectivityWidget {}
+            ConnectivityWidget {
+                id: connectivityWidget
+                screenRef: root.screen
+                panelAnchorX: rightSection.x + connectivityWidget.x + root.margins.left
+            }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter

@@ -119,7 +119,12 @@ Scope {
 
     Process {
         id: scanProc
-        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "yes"]
+        command: [
+            "sh", "-c",
+            "out=$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan auto 2>/dev/null); " +
+            "[ -n \"$out\" ] || out=$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list 2>/dev/null); " +
+            "printf '%s\\n' \"$out\""
+        ]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -130,13 +135,13 @@ Scope {
                 for (var i = 0; i < lines.length; i++) {
                     var line = lines[i];
                     if (!line || line.trim().length === 0) continue;
-                    // Split from right/left carefully (nmcli escapes ':' as '\:')
-                    var parts = line.split(/(?<!\\):/);
+                    // V4-safe split on unescaped ':'
+                    var parts = line.replace(/\\:/g, "\x00").split(":");
                     if (parts.length < 4) continue;
                     var inUse = parts[0].trim() === "*";
-                    var ssid = parts[1].replace(/\\:/g, ":").trim();
+                    var ssid = parts[1].replace(/\x00/g, ":").trim();
                     var signal = parseInt(parts[2]) || 0;
-                    var security = parts.slice(3).join(":").trim();
+                    var security = parts.slice(3).join(":").replace(/\x00/g, ":").trim();
                     if (ssid.length === 0) continue;
 
                     if (bySsid[ssid]) {

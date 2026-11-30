@@ -3,6 +3,8 @@ AllAppsPanel 1.0 AllAppsPanel.qml
 ArchButton 1.0 ArchButton.qml
 ArchMenuPanel 1.0 ArchMenuPanel.qml
 AudioDevicePanel 1.0 AudioDevicePanel.qml
+BluetoothPanel 1.0 BluetoothPanel.qml
+CalendarPanel 1.0 CalendarPanel.qml
 ClipboardButton 1.0 ClipboardButton.qml
 CoffeeButton 1.0 CoffeeButton.qml
 ConnectivityWidget 1.0 ConnectivityWidget.qml
