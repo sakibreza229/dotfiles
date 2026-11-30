@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import "../../daemon/theme"
@@ -15,14 +16,20 @@ Rectangle {
         return list.length > 0 ? list[0] : null;
     }
 
+    readonly property bool hasMedia: activePlayer != null && (activePlayer.trackTitle || activePlayer.trackArtist)
+    readonly property bool isPlaying: hasMedia && activePlayer.isPlaying
+
     readonly property string mediaTitleString: {
         if (!activePlayer) return "";
         var title = activePlayer.trackTitle || "Media";
         var artist = activePlayer.trackArtist || "";
-        return artist.length > 0 ? (title + " • " + artist) : title;
+        return artist.length > 0 ? (artist + " - " + title) : title;
     }
 
-    readonly property bool hasMedia: activePlayer != null && (activePlayer.trackTitle || activePlayer.trackArtist)
+    readonly property real trackProgress: {
+        if (!activePlayer || !activePlayer.length || activePlayer.length <= 0) return 0;
+        return Math.max(0, Math.min(1, activePlayer.position / activePlayer.length));
+    }
 
     function resolveIconPath(iconName) {
         if (!iconName || iconName.length === 0) return "";
@@ -41,47 +48,44 @@ Rectangle {
         for (var c = 0; c < candidates.length; c++) {
             var raw = candidates[c];
             var lower = raw.toLowerCase();
-
             if (typeof DesktopEntries !== "undefined") {
                 var byId = DesktopEntries.byId(raw) || DesktopEntries.byId(lower);
                 if (byId && byId.icon) {
                     var p = resolveIconPath(byId.icon);
                     if (p.length > 0) return p;
                 }
-                if (DesktopEntries.applications) {
-                    var apps = DesktopEntries.applications.values;
-                    for (var i = 0; i < apps.length; i++) {
-                        var app = apps[i];
-                        if (!app || !app.icon) continue;
-                        var appId = (app.id || "").toLowerCase();
-                        var wmClass = (app.startupClass || "").toLowerCase();
-                        var appName = (app.name || "").toLowerCase();
-                        if (appId === lower || wmClass === lower || appName === lower) {
-                            var found = resolveIconPath(app.icon);
-                            if (found.length > 0) return found;
-                        }
-                    }
-                }
             }
-
             var direct = Quickshell.iconPath(lower, true);
             if (direct) return direct;
-
-            var parts = lower.split(/\s+/);
-            if (parts.length > 1) {
-                var lastWord = Quickshell.iconPath(parts[parts.length - 1], true);
-                if (lastWord) return lastWord;
-            }
         }
         return "";
     }
 
-    readonly property string playerIcon: resolvePlayerIcon(activePlayer)
+    readonly property string artSource: {
+        if (!activePlayer) return "";
+        if (activePlayer.trackArtUrl && activePlayer.trackArtUrl.length > 0) return activePlayer.trackArtUrl;
+        return resolvePlayerIcon(activePlayer);
+    }
 
+    Timer {
+        interval: 1000
+        repeat: true
+        running: mediaWidget.isPlaying
+        onTriggered: {
+            if (mediaWidget.activePlayer) {
+                mediaWidget.activePlayer.positionChanged();
+            }
+            progressCanvas.requestPaint();
+        }
+    }
+
+    onTrackProgressChanged: progressCanvas.requestPaint()
+
+    visible: hasMedia
     height: 28
-    width: mediaWidget.hasMedia ? (mediaRow.implicitWidth + 12) : 28
+    width: hasMedia ? (mediaRow.implicitWidth + 10) : 0
     radius: 6
-    color: (mediaWidget.hasMedia && mediaHover.hovered) ? "#80262738" : ThemeDaemon.bgPill
+    color: (hasMedia && mediaHover.hovered) ? "#80262738" : ThemeDaemon.bgPill
 
     Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
     Behavior on color { ColorAnimation { duration: 120 } }
@@ -90,207 +94,114 @@ Rectangle {
         id: mediaHover
     }
 
+    WheelHandler {
+        enabled: mediaWidget.hasMedia
+        acceptedDevices: PointerDevice.AllPointerTypes
+        onWheel: event => {
+            var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+            if (dy > 0 && mediaWidget.activePlayer && mediaWidget.activePlayer.canGoPrevious) {
+                mediaWidget.activePlayer.previous();
+            } else if (dy < 0 && mediaWidget.activePlayer && mediaWidget.activePlayer.canGoNext) {
+                mediaWidget.activePlayer.next();
+            }
+        }
+    }
+
+    // Idle state (no media)
+    VectorIcon {
+        visible: !mediaWidget.hasMedia
+        anchors.centerIn: parent
+        name: "music"
+        color: ThemeDaemon.textMuted
+        size: 13
+    }
+
     Row {
         id: mediaRow
+        visible: mediaWidget.hasMedia
         anchors.centerIn: parent
-        spacing: mediaWidget.hasMedia ? 5 : 0
+        spacing: 8
 
-        // Music / Cava Equalizer / Active App Icon Indicator
-        Rectangle {
-            readonly property bool isPlaying: mediaWidget.hasMedia && mediaWidget.activePlayer != null && mediaWidget.activePlayer.isPlaying
-            readonly property bool showAppIcon: mediaWidget.hasMedia && (!isPlaying || mediaHover.hovered)
-
-            width: 16
-            height: 18
-            clip: true
-            color: "transparent"
+        // Left: Circular Album Art + Progress Arc
+        Item {
+            width: 22
+            height: 22
             anchors.verticalCenter: parent.verticalCenter
 
-            // Cava-style animated bars when playing and not hovered
-            Row {
-                visible: parent.isPlaying && !mediaHover.hovered
-                anchors.centerIn: parent
-                height: 12
-                spacing: 2
+            Canvas {
+                id: progressCanvas
+                anchors.fill: parent
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.reset();
+                    var cx = width / 2;
+                    var cy = height / 2;
+                    var r = (width / 2) - 1.5;
 
-                Repeater {
-                    model: [
-                        { minH: 3, maxH: 12, dur: 260 },
-                        { minH: 4, maxH: 10, dur: 340 },
-                        { minH: 3, maxH: 12, dur: 220 },
-                        { minH: 4, maxH: 9,  dur: 300 }
-                    ]
+                    // Background track ring
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = ThemeDaemon.bgTrack;
+                    ctx.stroke();
 
-                    Rectangle {
-                        required property var modelData
-                        width: 2
-                        height: modelData.minH
-                        radius: 1
-                        color: ThemeDaemon.accentGreen
-                        anchors.bottom: parent.bottom
-
-                        SequentialAnimation on height {
-                            running: mediaWidget.hasMedia && mediaWidget.activePlayer != null && mediaWidget.activePlayer.isPlaying && !mediaHover.hovered
-                            loops: Animation.Infinite
-                            NumberAnimation {
-                                from: modelData.minH
-                                to: modelData.maxH
-                                duration: modelData.dur
-                                easing.type: Easing.InOutSine
-                            }
-                            NumberAnimation {
-                                from: modelData.maxH
-                                to: modelData.minH
-                                duration: modelData.dur
-                                easing.type: Easing.InOutSine
-                            }
-                        }
+                    // Progress arc
+                    if (mediaWidget.trackProgress > 0.005) {
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + mediaWidget.trackProgress * Math.PI * 2);
+                        ctx.lineWidth = 2;
+                        ctx.lineCap = "round";
+                        ctx.strokeStyle = ThemeDaemon.accent;
+                        ctx.stroke();
                     }
                 }
             }
 
-            // Active media app icon when paused or hovered
-            Image {
-                visible: parent.showAppIcon && mediaWidget.playerIcon.length > 0
+            // Circular clipped art
+            Item {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
-                source: mediaWidget.playerIcon
-                fillMode: Image.PreserveAspectFit
-                sourceSize: Qt.size(16, 16)
-                smooth: true
-                asynchronous: true
-            }
+                width: 15
+                height: 15
 
-            // Fallback / Inactive icon
-            VectorIcon {
-                visible: !mediaWidget.hasMedia || (parent.showAppIcon && mediaWidget.playerIcon.length === 0)
-                anchors.centerIn: parent
-                name: "music"
-                color: mediaWidget.hasMedia ? ThemeDaemon.accentGreen : ThemeDaemon.textMuted
-                size: 13
-            }
-        }
-
-        // Interactive Controls Row (reveals on hover at left with dot separator)
-        Row {
-            id: controlsRow
-            visible: mediaWidget.hasMedia
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
-            clip: true
-            width: mediaHover.hovered ? implicitWidth : 0
-            opacity: mediaHover.hovered ? 1 : 0
-
-            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 150 } }
-
-            // Previous Button
-            Rectangle {
-                width: 18
-                height: 18
-                radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                color: prevMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-
-                VectorIcon {
-                    anchors.centerIn: parent
-                    name: "prev"
-                    color: prevMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
-                    size: 11
-                }
-
-                MouseArea {
-                    id: prevMouse
+                Image {
+                    id: artImg
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoPrevious) {
-                            mediaWidget.activePlayer.previous();
-                        }
-                    }
+                    source: mediaWidget.artSource
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    sourceSize: Qt.size(32, 32)
+                    visible: false
                 }
-            }
 
-            // Circle Play / Pause Button (matches screenshot)
-            Rectangle {
-                width: 20
-                height: 20
-                radius: 10
-                anchors.verticalCenter: parent.verticalCenter
-                color: playMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.textBody
-                scale: playMouse.containsMouse ? 1.08 : 1.0
+                Rectangle {
+                    id: artMask
+                    anchors.fill: parent
+                    radius: 8
+                    visible: false
+                    layer.enabled: true
+                }
 
-                Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+                MultiEffect {
+                    anchors.fill: parent
+                    source: artImg
+                    maskEnabled: true
+                    maskSource: artMask
+                    visible: artImg.status === Image.Ready
+                }
 
                 VectorIcon {
+                    visible: artImg.status !== Image.Ready
                     anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? 0 : 1
-                    name: (mediaWidget.activePlayer && mediaWidget.activePlayer.isPlaying) ? "pause" : "play"
-                    color: ThemeDaemon.bgBase
+                    name: "music"
+                    color: ThemeDaemon.accent
                     size: 10
                 }
-
-                MouseArea {
-                    id: playMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canTogglePlaying) {
-                            mediaWidget.activePlayer.togglePlaying();
-                        }
-                    }
-                }
-            }
-
-            // Next Button
-            Rectangle {
-                width: 18
-                height: 18
-                radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                color: nextMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-
-                VectorIcon {
-                    anchors.centerIn: parent
-                    name: "next"
-                    color: nextMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
-                    size: 11
-                }
-
-                MouseArea {
-                    id: nextMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoNext) {
-                            mediaWidget.activePlayer.next();
-                        }
-                    }
-                }
-            }
-
-            // Divider Dot
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: ThemeDaemon.textMuted
-                font.pixelSize: 10
             }
         }
 
-        // Marquee Media Title & Artist
+        // Center: Marquee Media Title & Artist (old non-bold color style)
         Item {
             id: marqueeBox
-            visible: mediaWidget.hasMedia
             width: Math.min(marqueeText.implicitWidth, 140)
             height: 18
             anchors.verticalCenter: parent.verticalCenter
@@ -302,7 +213,6 @@ Rectangle {
             NumberAnimation on scrollPos {
                 id: marqueeAnim
                 running: marqueeBox.needScroll
-                paused: mediaHover.hovered
                 from: 0
                 to: marqueeText.implicitWidth + 24
                 duration: (marqueeText.implicitWidth + 24) * 35
@@ -344,6 +254,113 @@ Rectangle {
                 onClicked: {
                     if (mediaWidget.activePlayer && mediaWidget.activePlayer.canRaise) {
                         mediaWidget.activePlayer.raise();
+                    }
+                }
+            }
+        }
+
+        // Right: Controls ([prev on hover] + [Play/Pause pill] + [next on hover])
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+
+            // Previous Button (only on hover)
+            Rectangle {
+                width: mediaHover.hovered ? 18 : 0
+                height: 18
+                radius: 4
+                clip: true
+                opacity: mediaHover.hovered ? 1 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                color: prevMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
+
+                Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on color { ColorAnimation { duration: 100 } }
+
+                VectorIcon {
+                    anchors.centerIn: parent
+                    name: "prev"
+                    color: prevMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
+                    size: 11
+                }
+
+                MouseArea {
+                    id: prevMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoPrevious) {
+                            mediaWidget.activePlayer.previous();
+                        }
+                    }
+                }
+            }
+
+            // Accent Pill Play / Pause Button
+            Rectangle {
+                width: 28
+                height: 20
+                radius: 10
+                anchors.verticalCenter: parent.verticalCenter
+                color: playMouse.containsMouse ? Qt.lighter(ThemeDaemon.accent, 1.1) : ThemeDaemon.accent
+                scale: playMouse.containsMouse ? 1.06 : 1.0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
+
+                VectorIcon {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: mediaWidget.isPlaying ? 0 : 1
+                    name: mediaWidget.isPlaying ? "pause" : "play"
+                    color: ThemeDaemon.bgBase
+                    size: 10
+                }
+
+                MouseArea {
+                    id: playMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canTogglePlaying) {
+                            mediaWidget.activePlayer.togglePlaying();
+                        }
+                    }
+                }
+            }
+
+            // Next Button (only on hover)
+            Rectangle {
+                width: mediaHover.hovered ? 18 : 0
+                height: 18
+                radius: 4
+                clip: true
+                opacity: mediaHover.hovered ? 1 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                color: nextMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
+
+                Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on color { ColorAnimation { duration: 100 } }
+
+                VectorIcon {
+                    anchors.centerIn: parent
+                    name: "next"
+                    color: nextMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
+                    size: 11
+                }
+
+                MouseArea {
+                    id: nextMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (mediaWidget.activePlayer && mediaWidget.activePlayer.canGoNext) {
+                            mediaWidget.activePlayer.next();
+                        }
                     }
                 }
             }

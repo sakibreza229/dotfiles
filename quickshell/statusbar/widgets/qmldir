@@ -5,6 +5,7 @@ ArchMenuPanel 1.0 ArchMenuPanel.qml
 AudioDevicePanel 1.0 AudioDevicePanel.qml
 BluetoothPanel 1.0 BluetoothPanel.qml
 CalendarPanel 1.0 CalendarPanel.qml
+CenterActionButton 1.0 CenterActionButton.qml
 ClipboardButton 1.0 ClipboardButton.qml
 CoffeeButton 1.0 CoffeeButton.qml
 ConnectivityWidget 1.0 ConnectivityWidget.qml
@@ -24,6 +25,7 @@ QuickAppsPanel 1.0 QuickAppsPanel.qml
 QuickToolsPanel 1.0 QuickToolsPanel.qml
 QuickToolsWidget 1.0 QuickToolsWidget.qml
 ScreenRecorderIndicatorWidget 1.0 ScreenRecorderIndicatorWidget.qml
+SettingsPanel 1.0 SettingsPanel.qml
 SystemControlsWidget 1.0 SystemControlsWidget.qml
 SystemTrayWidget 1.0 SystemTrayWidget.qml
 TimeWidget 1.0 TimeWidget.qml

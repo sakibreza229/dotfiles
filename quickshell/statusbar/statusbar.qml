@@ -118,9 +118,9 @@ PanelWindow {
 
             SystemTrayWidget {
                 id: systemTrayWidget
+                screenRef: root.screen
+                panelAnchorX: leftSection.x + systemTrayWidget.x + root.margins.left
             }
-
-            ScreenRecorderIndicatorWidget {}
 
             Text {
                 visible: systemTrayWidget.visible
@@ -155,6 +155,9 @@ PanelWindow {
             CoffeeButton {}
             DashboardButton {}
 
+            // Recorder Indicator
+            ScreenRecorderIndicatorWidget {}
+
             // Date + Time single pill group
             Rectangle {
                 height: 28
@@ -183,6 +186,7 @@ PanelWindow {
             }
 
             MediaWidget {}
+            CenterActionButton {}
         }
 
         // ─── Right Section ─────────────────────────────────────────────────

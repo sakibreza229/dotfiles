@@ -60,6 +60,13 @@ ShellRoot {
         function close(): void { themePicker.close(); }
     }
 
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { settingsPanel.toggle(); }
+        function open(): void { settingsPanel.open(); }
+        function close(): void { settingsPanel.close(); }
+    }
+
     Launcher {
         id: launcher
         onCommandTriggered: commandId => {
@@ -81,6 +88,8 @@ ShellRoot {
                 BluetoothDaemon.toggle();
             } else if (commandId === "mute") {
                 VolumeDaemon.toggleMute();
+            } else if (commandId === "settings") {
+                settingsPanel.open();
             } else if (commandId === "reload") {
                 Quickshell.execDetached(["sh", "-c", "pkill -x pactl || true; pkill -x quickshell || true; sleep 0.3; setsid -f quickshell -d >/dev/null 2>&1 </dev/null"]);
             }
@@ -93,6 +102,10 @@ ShellRoot {
 
     ThemePicker {
         id: themePicker
+    }
+
+    SettingsPanel {
+        id: settingsPanel
     }
 
     Variants {

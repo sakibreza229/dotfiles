@@ -28,6 +28,7 @@ PanelWindow {
         { id: "wifi",       title: "Toggle Wi-Fi",            category: "Network",    description: "Enable or disable wireless networking",           icon: "wifi" },
         { id: "bluetooth",  title: "Toggle Bluetooth",        category: "Network",    description: "Power on or off Bluetooth adapter",               icon: "bluetooth" },
         { id: "mute",       title: "Toggle Audio Mute",       category: "System",     description: "Mute or unmute default audio output",             icon: "volume" },
+        { id: "settings",   title: "Settings",                category: "System",     description: "Configure workspace switcher and shell options",  icon: "balance" },
         { id: "reload",     title: "Reload Quickshell",       category: "System",     description: "Restart Quickshell daemon",                       icon: "restart" }
     ]
 

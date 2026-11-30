@@ -316,7 +316,7 @@ hl.window_rule({
 -- Quickshell glassmorphism blur
 hl.layer_rule({
     name         = "quickshell-blur",
-    match        = { namespace = "^quickshell$" },
+    match        = { namespace = "^quickshell(-notifications)?$" },
     blur         = true,
     ignore_alpha = 0,
 })

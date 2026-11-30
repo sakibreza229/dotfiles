@@ -2,7 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
 import "../../daemon/theme"
@@ -16,7 +18,14 @@ Scope {
 
     property bool isOpen: false
     property bool dnd: false
+    property bool awakeActive: false
     readonly property int unreadCount: notifServer.trackedNotifications.values ? notifServer.trackedNotifications.values.length : 0
+
+    Process {
+        id: notifAwakeProc
+        command: ["systemd-inhibit", "--what=idle", "--who=Quickshell", "--why=Caffeine mode", "sleep", "infinity"]
+        running: notifRoot.awakeActive
+    }
 
     function open()   { isOpen = true;  }
     function close()  { isOpen = false; }
@@ -419,7 +428,7 @@ Scope {
     PanelWindow {
         id: sidePanel
 
-        visible: notifRoot.isOpen || slideTranslate.x < 359
+        visible: notifRoot.isOpen || slideTranslate.x < 399
         anchors {
             top: true
             bottom: true
@@ -440,25 +449,135 @@ Scope {
             onClicked: notifRoot.close()
         }
 
-        Rectangle {
+        Item {
             id: slideIn
+            readonly property int earSize: 18
+            readonly property int cornerRadius: 20
+            readonly property int bodyWidth: 388
+            readonly property int bodyHeight: Math.max(200, height - earSize * 2)
+
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.topMargin: 6
-            anchors.bottomMargin: 8
-            anchors.rightMargin: 8
             anchors.right: parent.right
-            width: 348
-            radius: 14
-            color: ThemeDaemon.bgBase
-            border.color: ThemeDaemon.borderOuter
-            border.width: 1
+            width: bodyWidth
 
             transform: Translate {
                 id: slideTranslate
-                x: notifRoot.isOpen ? 0 : 360
+                x: notifRoot.isOpen ? 0 : 400
                 Behavior on x {
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                }
+            }
+
+            // Right-edge concave-ear dock silhouette matching PowerPanel
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeWidth: 0
+                    strokeColor: "transparent"
+                    fillColor: ThemeDaemon.bgBase
+
+                    startX: slideIn.bodyWidth
+                    startY: 0
+
+                    PathQuad {
+                        x: slideIn.bodyWidth - slideIn.earSize
+                        y: slideIn.earSize
+                        controlX: slideIn.bodyWidth
+                        controlY: slideIn.earSize
+                    }
+                    PathLine {
+                        x: slideIn.cornerRadius
+                        y: slideIn.earSize
+                    }
+                    PathQuad {
+                        x: 0
+                        y: slideIn.earSize + slideIn.cornerRadius
+                        controlX: 0
+                        controlY: slideIn.earSize
+                    }
+                    PathLine {
+                        x: 0
+                        y: slideIn.earSize + slideIn.bodyHeight - slideIn.cornerRadius
+                    }
+                    PathQuad {
+                        x: slideIn.cornerRadius
+                        y: slideIn.earSize + slideIn.bodyHeight
+                        controlX: 0
+                        controlY: slideIn.earSize + slideIn.bodyHeight
+                    }
+                    PathLine {
+                        x: slideIn.bodyWidth - slideIn.earSize
+                        y: slideIn.earSize + slideIn.bodyHeight
+                    }
+                    PathQuad {
+                        x: slideIn.bodyWidth
+                        y: slideIn.earSize * 2 + slideIn.bodyHeight
+                        controlX: slideIn.bodyWidth
+                        controlY: slideIn.earSize + slideIn.bodyHeight
+                    }
+                    PathLine {
+                        x: slideIn.bodyWidth
+                        y: 0
+                    }
+                }
+
+                // Top border (20% dynamic ThemeDaemon.border)
+                ShapePath {
+                    strokeWidth: 1
+                    strokeColor: ThemeDaemon.border
+                    fillColor: "transparent"
+
+                    startX: slideIn.bodyWidth
+                    startY: 0
+                    PathQuad {
+                        x: slideIn.bodyWidth - slideIn.earSize
+                        y: slideIn.earSize
+                        controlX: slideIn.bodyWidth
+                        controlY: slideIn.earSize
+                    }
+                    PathLine {
+                        x: slideIn.cornerRadius
+                        y: slideIn.earSize
+                    }
+                    PathQuad {
+                        x: 0.5
+                        y: slideIn.earSize + slideIn.cornerRadius
+                        controlX: 0.5
+                        controlY: slideIn.earSize
+                    }
+                }
+
+                // Left & bottom borders (6% dynamic)
+                ShapePath {
+                    strokeWidth: 1
+                    strokeColor: Qt.rgba(ThemeDaemon.textPrimary.r, ThemeDaemon.textPrimary.g, ThemeDaemon.textPrimary.b, 0.06)
+                    fillColor: "transparent"
+
+                    startX: 0.5
+                    startY: slideIn.earSize + slideIn.cornerRadius
+                    PathLine {
+                        x: 0.5
+                        y: slideIn.earSize + slideIn.bodyHeight - slideIn.cornerRadius
+                    }
+                    PathQuad {
+                        x: slideIn.cornerRadius
+                        y: slideIn.earSize + slideIn.bodyHeight
+                        controlX: 0.5
+                        controlY: slideIn.earSize + slideIn.bodyHeight
+                    }
+                    PathLine {
+                        x: slideIn.bodyWidth - slideIn.earSize
+                        y: slideIn.earSize + slideIn.bodyHeight
+                    }
+                    PathQuad {
+                        x: slideIn.bodyWidth
+                        y: slideIn.earSize * 2 + slideIn.bodyHeight
+                        controlX: slideIn.bodyWidth
+                        controlY: slideIn.earSize + slideIn.bodyHeight
+                    }
                 }
             }
 
@@ -466,162 +585,14 @@ Scope {
             Keys.onEscapePressed: notifRoot.close()
 
             ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 10
-
-                // User Profile + Uptime + Power Actions Header Card
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: userRow.implicitHeight + 18
-                    radius: 14
-                    color: ThemeDaemon.bgPill
-                    border.color: ThemeDaemon.borderSoft
-                    border.width: 1
-
-                    RowLayout {
-                        id: userRow
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            verticalCenter: parent.verticalCenter
-                            margins: 10
-                        }
-                        spacing: 12
-
-                        // Circular User Avatar (~/.face)
-                        Item {
-                            Layout.preferredWidth: 58
-                            Layout.preferredHeight: 58
-
-                            Image {
-                                id: avatarImg
-                                anchors.fill: parent
-                                source: "file://" + Quickshell.env("HOME") + "/.face"
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                visible: false
-                            }
-
-                            Rectangle {
-                                id: avatarMask
-                                anchors.fill: parent
-                                radius: 29
-                                visible: false
-                                layer.enabled: true
-                            }
-
-                            MultiEffect {
-                                anchors.fill: parent
-                                source: avatarImg
-                                maskEnabled: true
-                                maskSource: avatarMask
-                                visible: avatarImg.status === Image.Ready
-                            }
-
-                            // Fallback avatar if ~/.face missing
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 29
-                                visible: avatarImg.status !== Image.Ready
-                                color: Colors.withAlpha("33", Colors.rawPrimary)
-                                border.color: ThemeDaemon.border
-                                border.width: 1
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: (Quickshell.env("USER") || "U").charAt(0).toUpperCase()
-                                    color: ThemeDaemon.accent
-                                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                    font.pixelSize: 20
-                                    font.bold: true
-                                }
-                            }
-                        }
-
-                        // Username + Uptime + Power Action Pill
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 4
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: Quickshell.env("USER") || "user"
-                                color: ThemeDaemon.accent
-                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                font.pixelSize: 15
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: "up " + UptimeDaemon.uptimeStr
-                                color: ThemeDaemon.textSecondary
-                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                                font.pixelSize: 10
-                                elide: Text.ElideRight
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 28
-                                Layout.topMargin: 2
-                                radius: 14
-                                color: Colors.withAlpha("66", Colors.rawBg)
-                                border.color: ThemeDaemon.borderSoft
-                                border.width: 1
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    spacing: 2
-
-                                    Repeater {
-                                        model: [
-                                            { icon: "power",     color: ThemeDaemon.accentRed,       cmd: ["systemctl", "poweroff"] },
-                                            { icon: "logout",    color: ThemeDaemon.accentPeach,     cmd: ["hyprctl", "dispatch", "exit"] },
-                                            { icon: "lock",      color: ThemeDaemon.accent,          cmd: ["sh", "-c", "command -v hyprlock >/dev/null 2>&1 && hyprlock || loginctl lock-session"] },
-                                            { icon: "restart",   color: ThemeDaemon.accentSecondary, cmd: ["systemctl", "reboot"] },
-                                            { icon: "moon",      color: ThemeDaemon.accentGreen,     cmd: ["systemctl", "suspend"] },
-                                            { icon: "hibernate", color: ThemeDaemon.accentTertiary,  cmd: ["systemctl", "hibernate"] }
-                                        ]
-
-                                        delegate: Rectangle {
-                                            id: pBtn
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 22
-                                            radius: 11
-                                            color: pMouse.containsMouse ? ThemeDaemon.bgHover : "transparent"
-                                            Behavior on color { ColorAnimation { duration: 100 } }
-
-                                            VectorIcon {
-                                                anchors.centerIn: parent
-                                                name: pBtn.modelData.icon
-                                                color: pBtn.modelData.color
-                                                size: 13
-                                            }
-
-                                            MouseArea {
-                                                id: pMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    var cmd = pBtn.modelData.cmd;
-                                                    notifRoot.close();
-                                                    Quickshell.execDetached(cmd);
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                anchors {
+                    fill: parent
+                    topMargin: slideIn.earSize + 14
+                    bottomMargin: slideIn.earSize + 14
+                    leftMargin: 14
+                    rightMargin: 14
                 }
+                spacing: 10
 
                 // Caelestia-style Minimal Header: Animated Count + "notifications" / "Notifications"
                 RowLayout {
@@ -649,6 +620,32 @@ Scope {
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         elide: Text.ElideRight
+                    }
+
+                    Text {
+                        visible: notifRoot.unreadCount > 0
+                        text: "Clear"
+                        color: clearHdrMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.textMuted
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        MouseArea {
+                            id: clearHdrMouse
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                notifRoot.toastList = [];
+                                var list = notifServer.trackedNotifications.values;
+                                for (var i = list.length - 1; i >= 0; i--) {
+                                    list[i].dismiss();
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -805,93 +802,41 @@ Scope {
                             font.weight: Font.Medium
                         }
                     }
-
-                    // Caelestia-style Floating Clear All Button (bottom-right inside container)
-                    Rectangle {
-                        id: floatingClearBtn
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 12
-                        width: 40
-                        height: 40
-                        radius: 20
-                        visible: opacity > 0.01
-                        opacity: notifRoot.unreadCount > 0 ? 1.0 : 0.0
-                        scale: notifRoot.unreadCount > 0 ? 1.0 : 0.5
-                        color: floatClearMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.bgElevated
-                        border.color: ThemeDaemon.border
-                        border.width: 1
-
-                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰎟"
-                            color: floatClearMouse.containsMouse ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
-                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                            font.pixelSize: 17
-                        }
-
-                        MouseArea {
-                            id: floatClearMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                notifRoot.toastList = [];
-                                var list = notifServer.trackedNotifications.values;
-                                for (var i = list.length - 1; i >= 0; i--) {
-                                    list[i].dismiss();
-                                }
-                            }
-                        }
-                    }
                 }
 
-                // Brightness Control Pill
-                Rectangle {
+                // ─── Material 3 Sliders (Brightness + Volume) ──────────────────────
+                ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 40
-                    radius: 14
-                    color: ThemeDaemon.bgPill
-                    border.color: ThemeDaemon.borderSoft
-                    border.width: 1
+                    spacing: 10
 
+                    // Brightness Slider Row
                     RowLayout {
-                        anchors {
-                            fill: parent
-                            leftMargin: 12
-                            rightMargin: 12
-                        }
+                        Layout.fillWidth: true
                         spacing: 10
 
                         VectorIcon {
                             name: "sun"
-                            color: ThemeDaemon.accentYellow
-                            size: 15
+                            color: ThemeDaemon.accent
+                            size: 16
                         }
 
                         Item {
                             Layout.fillWidth: true
-                            height: 18
+                            height: 28
 
                             Rectangle {
                                 id: notifBrightTrack
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
-                                height: notifBrightMouse.pressed ? 8 : 6
-                                radius: height / 2
-                                color: ThemeDaemon.bgTrack
-
-                                Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                height: 20
+                                radius: 10
+                                color: ThemeDaemon.bgPill
 
                                 Rectangle {
                                     height: parent.height
-                                    radius: parent.radius
-                                    width: Math.max(0, Math.min(parent.width, parent.width * BrightnessDaemon.brightness / 100))
-                                    color: ThemeDaemon.accentYellow
+                                    radius: 10
+                                    width: Math.max(10, Math.min(parent.width - 6, (parent.width - 6) * BrightnessDaemon.brightness / 100))
+                                    color: ThemeDaemon.accent
 
                                     Behavior on width {
                                         enabled: !notifBrightMouse.pressed
@@ -900,21 +845,41 @@ Scope {
                                 }
                             }
 
+                            // Vertical thumb bar
+                            Rectangle {
+                                x: Math.max(0, Math.min(parent.width - width, (parent.width - 6) * BrightnessDaemon.brightness / 100 + 2))
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: 26
+                                radius: 1.5
+                                color: ThemeDaemon.accent
+
+                                Behavior on x {
+                                    enabled: !notifBrightMouse.pressed
+                                    NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                                }
+                            }
+
                             MouseArea {
                                 id: notifBrightMouse
                                 anchors.fill: parent
-                                anchors.margins: -4
                                 cursorShape: Qt.PointingHandCursor
 
                                 function updateFromMouse(mouse) {
-                                    var xPos = Math.max(0, Math.min(notifBrightTrack.width, mouse.x));
-                                    var pct = Math.round((xPos / notifBrightTrack.width) * 100);
-                                    BrightnessDaemon.setBrightness(pct);
+                                    var xPos = Math.max(0, Math.min(parent.width, mouse.x));
+                                    BrightnessDaemon.setBrightness(Math.round((xPos / parent.width) * 100));
                                 }
 
                                 onPressed: mouse => updateFromMouse(mouse)
-                                onPositionChanged: mouse => {
-                                    if (pressed) updateFromMouse(mouse);
+                                onPositionChanged: mouse => { if (pressed) updateFromMouse(mouse); }
+                            }
+
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.AllPointerTypes
+                                onWheel: event => {
+                                    var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+                                    if (dy > 0) BrightnessDaemon.stepBrightness(5);
+                                    else if (dy < 0) BrightnessDaemon.stepBrightness(-5);
                                 }
                             }
                         }
@@ -925,82 +890,347 @@ Scope {
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            Layout.preferredWidth: 34
+                            Layout.preferredWidth: 36
                             horizontalAlignment: Text.AlignRight
                         }
                     }
 
-                    WheelHandler {
-                        acceptedDevices: PointerDevice.AllPointerTypes
-                        onWheel: event => {
-                            var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
-                            if (dy > 0) BrightnessDaemon.stepBrightness(5);
-                            else if (dy < 0) BrightnessDaemon.stepBrightness(-5);
+                    // Volume Slider Row
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Rectangle {
+                            width: 18
+                            height: 18
+                            color: "transparent"
+
+                            VectorIcon {
+                                anchors.centerIn: parent
+                                name: VolumeDaemon.muted ? "volume-muted" : "volume"
+                                level: VolumeDaemon.volume > 50 ? 2 : 1
+                                color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ThemeDaemon.accent
+                                size: 16
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: VolumeDaemon.toggleMute()
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            height: 28
+
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                height: 20
+                                radius: 10
+                                color: ThemeDaemon.bgPill
+
+                                Rectangle {
+                                    height: parent.height
+                                    radius: 10
+                                    width: VolumeDaemon.muted ? 0 : Math.max(10, Math.min(parent.width - 6, (parent.width - 6) * VolumeDaemon.volume / 100))
+                                    color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ThemeDaemon.accent
+
+                                    Behavior on width {
+                                        enabled: !notifVolMouse.pressed
+                                        NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                                    }
+                                }
+                            }
+
+                            // Vertical thumb bar
+                            Rectangle {
+                                x: VolumeDaemon.muted ? 2 : Math.max(0, Math.min(parent.width - width, (parent.width - 6) * VolumeDaemon.volume / 100 + 2))
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: 26
+                                radius: 1.5
+                                color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ThemeDaemon.accent
+
+                                Behavior on x {
+                                    enabled: !notifVolMouse.pressed
+                                    NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                                }
+                            }
+
+                            MouseArea {
+                                id: notifVolMouse
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                function updateFromMouse(mouse) {
+                                    var xPos = Math.max(0, Math.min(parent.width, mouse.x));
+                                    VolumeDaemon.setVolume(Math.round((xPos / parent.width) * 100));
+                                }
+
+                                onPressed: mouse => updateFromMouse(mouse)
+                                onPositionChanged: mouse => { if (pressed) updateFromMouse(mouse); }
+                            }
+
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.AllPointerTypes
+                                onWheel: event => {
+                                    var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+                                    if (dy > 0) VolumeDaemon.stepVolume(5);
+                                    else if (dy < 0) VolumeDaemon.stepVolume(-5);
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: VolumeDaemon.muted ? "Mute" : (VolumeDaemon.volume + "%")
+                            color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            Layout.preferredWidth: 36
+                            horizontalAlignment: Text.AlignRight
                         }
                     }
                 }
 
-                // Caelestia-style Bottom Quick Toggles Pill
+                // ─── Wi-Fi & Bluetooth Connectivity Cards ──────────────────────────
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 46
-                    radius: 23
+                    Layout.preferredHeight: 68
+                    radius: 24
                     color: ThemeDaemon.bgPill
                     border.color: ThemeDaemon.borderSoft
                     border.width: 1
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
+                        anchors.margins: 5
                         spacing: 6
+
+                        // Wi-Fi Pill
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 20
+                            color: WifiDaemon.enabled
+                                ? (wifiCardMouse.containsMouse ? Qt.lighter(ThemeDaemon.accent, 1.08) : ThemeDaemon.accent)
+                                : (wifiCardMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgHoverSoft)
+
+                            Behavior on color { ColorAnimation { duration: 130 } }
+
+                            RowLayout {
+                                anchors {
+                                    fill: parent
+                                    leftMargin: 14
+                                    rightMargin: 12
+                                }
+                                spacing: 10
+
+                                VectorIcon {
+                                    name: WifiDaemon.enabled ? "wifi" : "wifi-off"
+                                    level: WifiDaemon.connected ? 3 : 1
+                                    color: WifiDaemon.enabled ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                                    size: 18
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+
+                                    Text {
+                                        text: "Wi-Fi"
+                                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                        font.pixelSize: 12
+                                        font.weight: Font.Bold
+                                        color: WifiDaemon.enabled ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: WifiDaemon.connected && WifiDaemon.activeSsid.length > 0
+                                            ? WifiDaemon.activeSsid
+                                            : (WifiDaemon.enabled ? "Disconnected" : "Off")
+                                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                        color: WifiDaemon.enabled ? Qt.rgba(ThemeDaemon.bgBase.r, ThemeDaemon.bgBase.g, ThemeDaemon.bgBase.b, 0.8) : ThemeDaemon.textMuted
+                                    }
+                                }
+
+                                Text {
+                                    text: "›"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 15
+                                    color: WifiDaemon.enabled ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
+                                }
+                            }
+
+                            MouseArea {
+                                id: wifiCardMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: WifiDaemon.toggle()
+                            }
+                        }
+
+                        // Bluetooth Pill
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 20
+                            color: BluetoothDaemon.powered
+                                ? (btCardMouse.containsMouse ? Qt.lighter(ThemeDaemon.accent, 1.08) : ThemeDaemon.accent)
+                                : (btCardMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgHoverSoft)
+
+                            Behavior on color { ColorAnimation { duration: 130 } }
+
+                            RowLayout {
+                                anchors {
+                                    fill: parent
+                                    leftMargin: 14
+                                    rightMargin: 12
+                                }
+                                spacing: 10
+
+                                VectorIcon {
+                                    name: BluetoothDaemon.powered ? "bluetooth" : "bluetooth-off"
+                                    color: BluetoothDaemon.powered ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                                    size: 18
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+
+                                    Text {
+                                        text: "Bluetooth"
+                                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                        font.pixelSize: 12
+                                        font.weight: Font.Bold
+                                        color: BluetoothDaemon.powered ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: BluetoothDaemon.connected
+                                            ? "Connected"
+                                            : (BluetoothDaemon.powered ? "Not connected" : "Off")
+                                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                        color: BluetoothDaemon.powered ? Qt.rgba(ThemeDaemon.bgBase.r, ThemeDaemon.bgBase.g, ThemeDaemon.bgBase.b, 0.8) : ThemeDaemon.textMuted
+                                    }
+                                }
+
+                                Text {
+                                    text: "›"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 15
+                                    color: BluetoothDaemon.powered ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
+                                }
+                            }
+
+                            MouseArea {
+                                id: btCardMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BluetoothDaemon.toggle()
+                            }
+                        }
+                    }
+                }
+
+                // ─── 2x6 Quick Toggles Grid ────────────────────────────────────────
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: quickGrid.implicitHeight + 20
+                    radius: 20
+                    color: ThemeDaemon.bgPill
+                    border.color: ThemeDaemon.borderSoft
+                    border.width: 1
+
+                    GridLayout {
+                        id: quickGrid
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        columns: 6
+                        rowSpacing: 10
+                        columnSpacing: 6
 
                         Repeater {
                             model: [
-                                { id: "wifi",  icon: WifiDaemon.enabled ? "wifi" : "wifi-off",             active: WifiDaemon.enabled },
-                                { id: "bt",    icon: BluetoothDaemon.powered ? "bluetooth" : "bluetooth-off", active: BluetoothDaemon.powered },
-                                { id: "vol",   icon: VolumeDaemon.muted ? "volume-muted" : "volume",       active: !VolumeDaemon.muted },
-                                { id: "mic",   icon: MicDaemon.muted ? "mic-off" : "mic",                  active: !MicDaemon.muted },
-                                { id: "night", icon: ThemeDaemon.nightLightActive ? "sun" : "moon",        active: ThemeDaemon.nightLightActive },
-                                { id: "theme", icon: ThemeDaemon.isDark ? "moon" : "sun",                  active: !ThemeDaemon.isDark },
-                                { id: "dnd",   icon: notifRoot.dnd ? "bell-off" : "bell",                  active: notifRoot.dnd }
+                                { id: "dnd",     label: "Silence", icon: notifRoot.dnd ? "bell-off" : "bell",           active: notifRoot.dnd },
+                                { id: "awake",   label: "Awake",   icon: "coffee",                                      active: notifRoot.awakeActive },
+                                { id: "dark",    label: "Dark",    icon: "moon",                                        active: ThemeDaemon.isDark },
+                                { id: "night",   label: "Night",   icon: "sun",                                         active: ThemeDaemon.nightLightActive },
+                                { id: "mic",     label: "Mic",     icon: MicDaemon.muted ? "mic-off" : "mic",           active: !MicDaemon.muted },
+                                { id: "theme",   label: "Theme",   icon: "balance",                                     active: false },
+                                { id: "capture", label: "Capture", icon: "screenshot",                                  active: false },
+                                { id: "record",  label: "Record",  icon: "record",                                      active: ScreenRecorderTool.isRecording },
+                                { id: "picker",  label: "Picker",  icon: "colorpicker",                                 active: false },
+                                { id: "emoji",   label: "Emoji",   icon: "emoji",                                       active: false },
+                                { id: "timer",   label: "Timer",   icon: "clock",                                       active: false },
+                                { id: "clip",    label: "Clip",    icon: "clipboard",                                   active: false }
                             ]
 
-                            delegate: Rectangle {
-                                id: qToggle
+                            delegate: ColumnLayout {
+                                id: gridTile
                                 required property var modelData
-
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 32
-                                radius: 16
-                                color: modelData.active
-                                    ? ThemeDaemon.accent
-                                    : (qtMouse.containsMouse ? ThemeDaemon.bgHover : Colors.withAlpha("22", Colors.rawOnSurface))
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                spacing: 4
 
-                                VectorIcon {
-                                    anchors.centerIn: parent
-                                    name: qToggle.modelData.icon
-                                    level: 2
-                                    color: qToggle.modelData.active ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
-                                    size: 14
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    width: 42
+                                    height: 42
+                                    radius: 13
+                                    color: gridTile.modelData.active
+                                        ? ThemeDaemon.accent
+                                        : (gtMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgHoverSoft)
+
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                                    VectorIcon {
+                                        anchors.centerIn: parent
+                                        name: gridTile.modelData.icon
+                                        color: gridTile.modelData.active ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                                        size: 16
+                                    }
+
+                                    MouseArea {
+                                        id: gtMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            var id = gridTile.modelData.id;
+                                            if (id === "dnd") notifRoot.dnd = !notifRoot.dnd;
+                                            else if (id === "awake") notifRoot.awakeActive = !notifRoot.awakeActive;
+                                            else if (id === "dark") ThemeDaemon.toggleDarkMode();
+                                            else if (id === "night") ThemeDaemon.toggleNightLight();
+                                            else if (id === "mic") MicDaemon.toggleMute();
+                                            else if (id === "theme") { notifRoot.close(); Quickshell.execDetached(["quickshell", "ipc", "call", "theme", "toggle"]); }
+                                            else if (id === "capture") { notifRoot.close(); ScreenshotTool.captureRegion(); }
+                                            else if (id === "record") { notifRoot.close(); ScreenRecorderTool.toggle(); }
+                                            else if (id === "picker") { notifRoot.close(); ColorPickerTool.toggle(); }
+                                            else if (id === "emoji") { notifRoot.close(); EmojiTool.toggle(); }
+                                            else if (id === "timer") { notifRoot.close(); TimerTool.toggle(); }
+                                            else if (id === "clip") { notifRoot.close(); ClipboardTool.toggle(); }
+                                        }
+                                    }
                                 }
 
-                                MouseArea {
-                                    id: qtMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        var id = qToggle.modelData.id;
-                                        if (id === "wifi") WifiDaemon.toggle();
-                                        else if (id === "bt") BluetoothDaemon.toggle();
-                                        else if (id === "vol") VolumeDaemon.toggleMute();
-                                        else if (id === "mic") MicDaemon.toggleMute();
-                                        else if (id === "night") ThemeDaemon.toggleNightLight();
-                                        else if (id === "theme") ThemeDaemon.toggleDarkMode();
-                                        else if (id === "dnd") notifRoot.dnd = !notifRoot.dnd;
-                                    }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: gridTile.modelData.label
+                                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                    font.pixelSize: 9
+                                    color: ThemeDaemon.textSecondary
+                                    elide: Text.ElideRight
                                 }
                             }
                         }

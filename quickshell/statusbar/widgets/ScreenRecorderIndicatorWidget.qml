@@ -6,9 +6,9 @@ Rectangle {
     id: indicatorRoot
 
     visible: ScreenRecorderTool.isRecording
-    width: 22
-    height: 22
-    radius: 11
+    height: 28
+    width: recRow.implicitWidth + 14
+    radius: 6
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     color: recIndicatorMouse.containsMouse
         ? ThemeDaemon.accentRed
@@ -16,18 +16,57 @@ Rectangle {
 
     Behavior on color { ColorAnimation { duration: 100 } }
 
-    Rectangle {
-        width: 8
-        height: 8
-        radius: 4
+    Row {
+        id: recRow
         anchors.centerIn: parent
-        color: recIndicatorMouse.containsMouse ? "#ffffff" : ThemeDaemon.accentRed
+        spacing: 7
 
-        SequentialAnimation on opacity {
-            running: ScreenRecorderTool.isRecording
-            loops: Animation.Infinite
-            NumberAnimation { to: 0.2; duration: 550 }
-            NumberAnimation { to: 1.0; duration: 550 }
+        Item {
+            width: 10
+            height: 10
+            anchors.verticalCenter: parent.verticalCenter
+
+            // Expanding pulse ring
+            Rectangle {
+                id: pulseRing
+                anchors.centerIn: parent
+                width: 8
+                height: 8
+                radius: 4
+                color: recIndicatorMouse.containsMouse ? "#ffffff" : ThemeDaemon.accentRed
+
+                ParallelAnimation {
+                    running: ScreenRecorderTool.isRecording
+                    loops: Animation.Infinite
+
+                    SequentialAnimation {
+                        NumberAnimation { target: pulseRing; property: "scale"; from: 1.0; to: 2.1; duration: 900; easing.type: Easing.OutCubic }
+                        PauseAnimation { duration: 200 }
+                    }
+                    SequentialAnimation {
+                        NumberAnimation { target: pulseRing; property: "opacity"; from: 0.65; to: 0.0; duration: 900; easing.type: Easing.OutCubic }
+                        PauseAnimation { duration: 200 }
+                    }
+                }
+            }
+
+            // Solid red dot
+            Rectangle {
+                anchors.centerIn: parent
+                width: 8
+                height: 8
+                radius: 4
+                color: recIndicatorMouse.containsMouse ? "#ffffff" : ThemeDaemon.accentRed
+            }
+        }
+
+        Text {
+            text: ScreenRecorderTool.formattedTime
+            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+            font.pixelSize: 11
+            font.weight: Font.DemiBold
+            color: recIndicatorMouse.containsMouse ? "#ffffff" : ThemeDaemon.accentRed
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 

@@ -13,6 +13,89 @@ Scope {
     property bool activeFloating: false
     property bool activePinned: false
     property var occupiedWorkspaces: ({})
+    property string workspaceStyle: "ring" // "dot" | "ring" | "square" | "name" | "number"
+    property var wsConfig: ({
+        style: "ring",
+        dotSize: 8,
+        activeWidth: 22,
+        activeHeight: 8,
+        spacing: 4,
+        horizontalMargin: 7,
+        animDuration: 180,
+        count: 6,
+        wrapOn: true,
+        customColors: false,
+        activeColor: "#89b4fa",
+        inactiveColor: "#6c7086"
+    })
+
+    function defaultWsConfig() {
+        return {
+            style: "ring",
+            dotSize: 8,
+            activeWidth: 22,
+            activeHeight: 8,
+            spacing: 4,
+            horizontalMargin: 7,
+            animDuration: 180,
+            count: 6,
+            wrapOn: true,
+            customColors: false,
+            activeColor: "#89b4fa",
+            inactiveColor: "#6c7086"
+        };
+    }
+
+    function saveSettings() {
+        var b64 = Qt.btoa(unescape(encodeURIComponent(JSON.stringify({
+            workspaceStyle: workspaceStyle,
+            wsConfig: wsConfig
+        }))));
+        Quickshell.execDetached([
+            "sh", "-c",
+            "mkdir -p \"$HOME/.cache/quickshell\" && printf '%s' '" + b64 + "' | base64 -d > \"$HOME/.cache/quickshell/settings.json\""
+        ]);
+    }
+
+    function setWorkspaceStyle(style) {
+        updateWsConfig({ style: style });
+    }
+
+    function updateWsConfig(patch) {
+        var next = Object.assign({}, wsConfig, patch);
+        wsConfig = next;
+        workspaceStyle = next.style || "ring";
+        saveSettings();
+    }
+
+    function resetWsConfig() {
+        var def = defaultWsConfig();
+        wsConfig = def;
+        workspaceStyle = def.style;
+        saveSettings();
+    }
+
+    Process {
+        id: loadSettingsProc
+        command: ["sh", "-c", "cat \"$HOME/.cache/quickshell/settings.json\" 2>/dev/null || echo '{}'"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var parsed = JSON.parse(text.trim());
+                    if (parsed) {
+                        var merged = Object.assign({}, hyprDaemon.defaultWsConfig(), parsed.wsConfig || {});
+                        if (parsed.workspaceStyle && (!parsed.wsConfig || !parsed.wsConfig.style)) {
+                            merged.style = parsed.workspaceStyle;
+                        }
+                        if (merged.style === "name") merged.style = "ring";
+                        hyprDaemon.wsConfig = merged;
+                        hyprDaemon.workspaceStyle = merged.style;
+                    }
+                } catch (e) {}
+            }
+        }
+    }
 
     function switchWorkspace(id) {
         Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + id + " })"]);
