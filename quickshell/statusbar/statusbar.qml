@@ -75,7 +75,7 @@ PanelWindow {
         anchors.fill: parent
         radius: 10
         color: ThemeDaemon.bgBase
-        border.color: ThemeDaemon.borderOuter
+        border.color: ThemeDaemon.border
         border.width: 1
 
         HoverHandler {
@@ -116,7 +116,11 @@ PanelWindow {
                 font.pixelSize: 9
             }
 
-            ActiveAppWidget {}
+            SystemTrayWidget {
+                id: systemTrayWidget
+            }
+
+            ScreenRecorderIndicatorWidget {}
 
             Text {
                 visible: systemTrayWidget.visible
@@ -126,9 +130,7 @@ PanelWindow {
                 font.pixelSize: 9
             }
 
-            SystemTrayWidget {
-                id: systemTrayWidget
-            }
+            ActiveAppWidget {}
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -150,10 +152,34 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 5
 
-            ScreenRecorderIndicatorWidget {}
             CoffeeButton {}
-            NightLightButton {}
-            DateTimeWidget {}
+            DashboardButton {}
+
+            // Date + Time single pill group
+            Rectangle {
+                height: 28
+                width: dateTimeGroupRow.implicitWidth + 16
+                radius: 6
+                color: ThemeDaemon.bgPill
+
+                Row {
+                    id: dateTimeGroupRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    DateWidget {}
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "•"
+                        color: ThemeDaemon.textMuted
+                        font.pixelSize: 9
+                    }
+
+                    TimeWidget {}
+                }
+            }
+
             MediaWidget {}
         }
 

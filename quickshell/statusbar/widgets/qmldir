@@ -1,11 +1,13 @@
 ActiveAppWidget 1.0 ActiveAppWidget.qml
+AllAppsPanel 1.0 AllAppsPanel.qml
 ArchButton 1.0 ArchButton.qml
 ArchMenuPanel 1.0 ArchMenuPanel.qml
 AudioDevicePanel 1.0 AudioDevicePanel.qml
 ClipboardButton 1.0 ClipboardButton.qml
 CoffeeButton 1.0 CoffeeButton.qml
 ConnectivityWidget 1.0 ConnectivityWidget.qml
-DateTimeWidget 1.0 DateTimeWidget.qml
+DashboardButton 1.0 DashboardButton.qml
+DateWidget 1.0 DateWidget.qml
 MediaWidget 1.0 MediaWidget.qml
 NightLightButton 1.0 NightLightButton.qml
 NotificationButton 1.0 NotificationButton.qml
@@ -16,10 +18,12 @@ PerformanceWidget 1.0 PerformanceWidget.qml
 PowerButton 1.0 PowerButton.qml
 PowerPanel 1.0 PowerPanel.qml
 PowerProfilePanel 1.0 PowerProfilePanel.qml
+QuickAppsPanel 1.0 QuickAppsPanel.qml
 QuickToolsPanel 1.0 QuickToolsPanel.qml
 QuickToolsWidget 1.0 QuickToolsWidget.qml
 ScreenRecorderIndicatorWidget 1.0 ScreenRecorderIndicatorWidget.qml
 SystemControlsWidget 1.0 SystemControlsWidget.qml
 SystemTrayWidget 1.0 SystemTrayWidget.qml
+TimeWidget 1.0 TimeWidget.qml
 VectorIcon 1.0 VectorIcon.qml
 WorkspaceWidget 1.0 WorkspaceWidget.qml

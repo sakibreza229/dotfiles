@@ -1,38 +1,39 @@
-pragma Singleton
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
-import "../daemon/theme"
+import "../../daemon/theme"
 
-Scope {
-    id: addTool
+Rectangle {
+    id: dashboardBtn
 
     property bool isOpen: false
 
-    function open() {
-        isOpen = true
+    width: 28
+    height: 28
+    radius: 6
+    color: (dashMouse.containsMouse || isOpen) ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
+
+    Behavior on color { ColorAnimation { duration: 120 } }
+
+    VectorIcon {
+        anchors.centerIn: parent
+        name: "user"
+        color: dashboardBtn.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+        size: 14
     }
 
-    function close() {
-        isOpen = false
-    }
-
-    function toggle() {
-        isOpen = !isOpen
-    }
-
-    IpcHandler {
-        target: "addtool"
-        function toggle(): void { addTool.toggle() }
-        function open(): void { addTool.open() }
-        function close(): void { addTool.close() }
+    MouseArea {
+        id: dashMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: dashboardBtn.isOpen = !dashboardBtn.isOpen
     }
 
     PanelWindow {
-        id: panel
+        id: dashPanel
 
-        visible: addTool.isOpen
+        visible: dashboardBtn.isOpen
         anchors {
             top: true
             bottom: true
@@ -40,17 +41,16 @@ Scope {
             right: true
         }
         color: "transparent"
-        focusable: addTool.isOpen
+        focusable: dashboardBtn.isOpen
         exclusiveZone: 0
 
         MouseArea {
             anchors.fill: parent
-            enabled: addTool.isOpen
-            onClicked: addTool.close()
+            enabled: dashboardBtn.isOpen
+            onClicked: dashboardBtn.isOpen = false
         }
 
         Rectangle {
-            id: panelBg
             anchors.centerIn: parent
             width: 300
             height: contentCol.implicitHeight + 32
@@ -58,6 +58,8 @@ Scope {
             color: ThemeDaemon.bgElevated
             border.color: ThemeDaemon.border
             border.width: 1
+
+            Keys.onEscapePressed: dashboardBtn.isOpen = false
 
             MouseArea {
                 anchors.fill: parent
@@ -80,7 +82,7 @@ Scope {
                     spacing: 8
 
                     Text {
-                        text: "Add Tool"
+                        text: "Dashboard"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 13
                         font.weight: Font.Medium
@@ -109,7 +111,7 @@ Scope {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: addTool.close()
+                            onClicked: dashboardBtn.isOpen = false
                         }
                     }
                 }
@@ -127,12 +129,11 @@ Scope {
                         width: parent.width - 24
                         spacing: 6
 
-                        Text {
+                        VectorIcon {
                             Layout.alignment: Qt.AlignHCenter
-                            text: "󰐕"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 26
+                            name: "user"
                             color: ThemeDaemon.accent
+                            size: 26
                         }
 
                         Text {
@@ -148,7 +149,7 @@ Scope {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
-                            text: "Custom quick tools & extensions coming soon."
+                            text: "Personal dashboard coming soon."
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             color: ThemeDaemon.textMuted

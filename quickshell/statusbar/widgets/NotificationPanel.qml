@@ -745,8 +745,8 @@ Scope {
                         anchors.margins: 8
                         clip: true
                         spacing: 8
-                        model: notifServer.trackedNotifications
-                        verticalLayoutDirection: ListView.BottomToTop
+                        model: notifServer.trackedNotifications.values ? notifServer.trackedNotifications.values.slice().reverse() : []
+                        verticalLayoutDirection: ListView.TopToBottom
 
                         ScrollBar.vertical: ScrollBar {
                             id: notifScrollBar
@@ -846,6 +846,96 @@ Scope {
                                     list[i].dismiss();
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Brightness Control Pill
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 40
+                    radius: 14
+                    color: ThemeDaemon.bgPill
+                    border.color: ThemeDaemon.borderSoft
+                    border.width: 1
+
+                    RowLayout {
+                        anchors {
+                            fill: parent
+                            leftMargin: 12
+                            rightMargin: 12
+                        }
+                        spacing: 10
+
+                        VectorIcon {
+                            name: "sun"
+                            color: ThemeDaemon.accentYellow
+                            size: 15
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            height: 18
+
+                            Rectangle {
+                                id: notifBrightTrack
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                height: notifBrightMouse.pressed ? 8 : 6
+                                radius: height / 2
+                                color: ThemeDaemon.bgTrack
+
+                                Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                                Rectangle {
+                                    height: parent.height
+                                    radius: parent.radius
+                                    width: Math.max(0, Math.min(parent.width, parent.width * BrightnessDaemon.brightness / 100))
+                                    color: ThemeDaemon.accentYellow
+
+                                    Behavior on width {
+                                        enabled: !notifBrightMouse.pressed
+                                        NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: notifBrightMouse
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                cursorShape: Qt.PointingHandCursor
+
+                                function updateFromMouse(mouse) {
+                                    var xPos = Math.max(0, Math.min(notifBrightTrack.width, mouse.x));
+                                    var pct = Math.round((xPos / notifBrightTrack.width) * 100);
+                                    BrightnessDaemon.setBrightness(pct);
+                                }
+
+                                onPressed: mouse => updateFromMouse(mouse)
+                                onPositionChanged: mouse => {
+                                    if (pressed) updateFromMouse(mouse);
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: BrightnessDaemon.brightness + "%"
+                            color: ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            Layout.preferredWidth: 34
+                            horizontalAlignment: Text.AlignRight
+                        }
+                    }
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.AllPointerTypes
+                        onWheel: event => {
+                            var dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+                            if (dy > 0) BrightnessDaemon.stepBrightness(5);
+                            else if (dy < 0) BrightnessDaemon.stepBrightness(-5);
                         }
                     }
                 }

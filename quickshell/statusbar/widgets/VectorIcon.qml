@@ -668,6 +668,24 @@ Canvas {
             ctx.moveTo(8.4, 9.8); ctx.lineTo(11.4, 9.8);
             ctx.stroke();
             break;
+
+        case "dashboard":
+            ctx.beginPath();
+            ctx.roundedRect(2.2, 2.2, 5.0, 6.4, 1.3, 1.3);
+            ctx.roundedRect(2.2, 10.2, 5.0, 3.6, 1.3, 1.3);
+            ctx.roundedRect(8.8, 2.2, 5.0, 3.6, 1.3, 1.3);
+            ctx.roundedRect(8.8, 7.4, 5.0, 6.4, 1.3, 1.3);
+            ctx.stroke();
+            break;
+
+        case "user":
+            ctx.beginPath();
+            ctx.arc(8.0, 5.2, 2.6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(8.0, 14.4, 5.0, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.stroke();
+            break;
         }
     }
 }

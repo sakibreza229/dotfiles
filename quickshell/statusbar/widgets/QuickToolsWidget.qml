@@ -176,6 +176,58 @@ Rectangle {
         return list;
     }
 
+    property var pinnedAppIds: ["kitty", "firefox", "code-oss", "org.kde.dolphin", "spotify"]
+
+    function saveAppsState() {
+        var payload = JSON.stringify({ pinnedAppIds: pinnedAppIds });
+        var b64 = Qt.btoa(unescape(encodeURIComponent(payload)));
+        Quickshell.execDetached([
+            "sh", "-c",
+            "mkdir -p \"$HOME/.cache/quickshell\" && printf '%s' '" + b64 + "' | base64 -d > \"$HOME/.cache/quickshell/quickapps.json\""
+        ]);
+    }
+
+    function togglePinnedApp(appId) {
+        if (!appId) return;
+        var next = pinnedAppIds.slice();
+        var idx = next.indexOf(appId);
+        if (idx !== -1) next.splice(idx, 1);
+        else next.push(appId);
+        pinnedAppIds = next;
+        saveAppsState();
+    }
+
+    Process {
+        id: loadAppsProc
+        command: ["sh", "-c", "cat \"$HOME/.cache/quickshell/quickapps.json\" 2>/dev/null || echo '{}'"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var parsed = JSON.parse(text.trim());
+                    if (parsed && Array.isArray(parsed.pinnedAppIds)) {
+                        quickToolsWidget.pinnedAppIds = parsed.pinnedAppIds;
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    AllAppsPanel {
+        id: allAppsPanel
+        screenRef: quickToolsWidget.screenRef
+        pinnedIds: quickToolsWidget.pinnedAppIds
+        onPinToggled: appId => quickToolsWidget.togglePinnedApp(appId)
+    }
+
+    QuickAppsPanel {
+        id: quickAppsPanel
+        screenRef: quickToolsWidget.screenRef
+        pinnedIds: quickToolsWidget.pinnedAppIds
+        onAllAppsRequested: allAppsPanel.open()
+        onPinToggled: appId => quickToolsWidget.togglePinnedApp(appId)
+    }
+
     QuickToolsPanel {
         id: quickToolsPanel
         screenRef: quickToolsWidget.screenRef
@@ -199,6 +251,37 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
 
+        // Quick Apps Button (toggles centered QuickAppsPanel)
+        Rectangle {
+            width: 20
+            height: 20
+            radius: 4
+            anchors.verticalCenter: parent.verticalCenter
+            color: (appsMouse.containsMouse || quickAppsPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
+
+            Behavior on color { ColorAnimation { duration: 100 } }
+
+            Text {
+                anchors.centerIn: parent
+                text: "󰀻"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 13
+                color: quickAppsPanel.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                Behavior on color { ColorAnimation { duration: 100 } }
+            }
+
+            MouseArea {
+                id: appsMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (quickToolsPanel.isOpen) quickToolsPanel.close();
+                    quickAppsPanel.toggle();
+                }
+            }
+        }
+
         // More Tools Button (Grid-Plus, toggles centered QuickToolsPanel)
         Rectangle {
             width: 20
@@ -221,39 +304,9 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: quickToolsPanel.toggle()
-            }
-        }
-
-        // Up to 2 pinned tool icons
-        Repeater {
-            model: quickToolsWidget.pinnedTools
-
-            Rectangle {
-                id: pinnedBtn
-                required property var modelData
-
-                width: 20
-                height: 20
-                radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                color: btnMouse.containsMouse ? ThemeDaemon.bgHover : "transparent"
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-
-                VectorIcon {
-                    anchors.centerIn: parent
-                    name: pinnedBtn.modelData.icon
-                    color: pinnedBtn.modelData.color
-                    size: 14
-                }
-
-                MouseArea {
-                    id: btnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: quickToolsWidget.runTool(pinnedBtn.modelData.id)
+                onClicked: {
+                    if (quickAppsPanel.isOpen) quickAppsPanel.close();
+                    quickToolsPanel.toggle();
                 }
             }
         }
