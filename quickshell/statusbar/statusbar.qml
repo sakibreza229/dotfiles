@@ -155,9 +155,6 @@ PanelWindow {
             CoffeeButton {}
             DashboardButton {}
 
-            // Recorder Indicator
-            ScreenRecorderIndicatorWidget {}
-
             // Date + Time single pill group
             Rectangle {
                 height: 28
@@ -202,6 +199,9 @@ PanelWindow {
                 screenRef: root.screen
                 panelAnchorX: rightSection.x + connectivityWidget.x + root.margins.left
             }
+
+            // Recorder Indicator
+            ScreenRecorderIndicatorWidget {}
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter

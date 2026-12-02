@@ -7,6 +7,12 @@ import "../wallpaper"
 Scope {
     id: themeDaemon
 
+    // ─── Shared UI State ───────────────────────────────────────────────────
+    property bool notificationPanelOpen: false
+    property int notificationPanelWidth: 388
+    property bool powerPanelOpen: false
+    property int powerPanelWidth: 84
+
     // ─── Exposed Color Tokens (backed by Colors.qml) ───────────────────────
     readonly property color bgBase:          Colors.bgBase
     readonly property color bgElevated:      Colors.bgElevated

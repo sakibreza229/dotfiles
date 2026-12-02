@@ -203,6 +203,31 @@ PanelWindow {
                     font.weight: Font.Medium
                 }
             }
+
+            // Estimated Time Remaining / To Full
+            RowLayout {
+                visible: BatteryDaemon.timeStr.length > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                spacing: 6
+
+                Text {
+                    text: BatteryDaemon.status === "Charging" ? "󰂄" : "󰅐"
+                    color: BatteryDaemon.status === "Charging" ? ThemeDaemon.accentGreen : ThemeDaemon.textSecondary
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                }
+
+                Text {
+                    text: "Est. " + BatteryDaemon.timeStr
+                    color: ThemeDaemon.textSecondary
+                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
+                    Layout.fillWidth: true
+                }
+            }
         }
     }
 }

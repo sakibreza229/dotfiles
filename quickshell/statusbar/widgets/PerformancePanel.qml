@@ -14,9 +14,6 @@ PanelWindow {
     property var metricsModel: []
     readonly property bool cardHovered: cardHover.hovered
 
-    property string kernelStr: "--"
-    property string packagesStr: "--"
-    property string shellStr: "--"
     property var topProcesses: []
 
     screen: screenRef
@@ -43,35 +40,6 @@ PanelWindow {
     function toggle() {
         if (isOpen) close();
         else open();
-    }
-
-    // One-time / periodic system info (kernel, packages, shell)
-    Process {
-        id: sysInfoProc
-        command: [
-            "sh", "-c",
-            "k=$(uname -r); " +
-            "p=$(pacman -Qq 2>/dev/null | wc -l); " +
-            "shname=$(basename \"${SHELL:-bash}\"); " +
-            "case \"$shname\" in " +
-            "  zsh) s=$(zsh --version 2>/dev/null | awk '{print $1, $2}') ;; " +
-            "  fish) s=$(fish --version 2>/dev/null | awk '{print $1, $3}') ;; " +
-            "  bash) s=$(bash --version 2>/dev/null | head -n1 | sed -E 's/.*version ([0-9]+\\.[0-9]+\\.[0-9]+).*/bash \\1/') ;; " +
-            "  *) s=\"$shname\" ;; " +
-            "esac; " +
-            "printf '%s|%s|%s\\n' \"$k\" \"$p\" \"$s\""
-        ]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var parts = data.trim().split("|");
-                if (parts.length >= 3) {
-                    perfPanel.kernelStr = parts[0] || "--";
-                    perfPanel.packagesStr = parts[1] || "--";
-                    perfPanel.shellStr = parts[2] || "--";
-                }
-            }
-        }
     }
 
     // Top 5 processes (polls only while panel is open)
@@ -146,31 +114,6 @@ PanelWindow {
             anchors.margins: 12
             spacing: 10
 
-            // ─── SYSTEM ──────────────────────────────────────────────────────
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 4
-
-                Text {
-                    text: "SYSTEM"
-                    color: ThemeDaemon.accent
-                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.8
-                }
-
-                SysInfoRow { icon: "󰌽"; label: "Linux";      value: perfPanel.kernelStr }
-                SysInfoRow { icon: "󰅐"; label: "Uptime";     value: UptimeDaemon.uptimeStr }
-                SysInfoRow { icon: "󰏗"; label: "Packages";   value: perfPanel.packagesStr }
-                SysInfoRow { icon: "󰆍"; label: "Shell";      value: perfPanel.shellStr }
-                SysInfoRow {
-                    icon: "󰍹"
-                    label: "Resolution"
-                    value: perfPanel.screenRef ? (perfPanel.screenRef.width + "x" + perfPanel.screenRef.height) : "1920x1080"
-                }
-            }
-
             // ─── RESOURCES ───────────────────────────────────────────────────
             ColumnLayout {
                 Layout.fillWidth: true
@@ -218,6 +161,35 @@ PanelWindow {
                     label: "Disk"
                     value: StorageDaemon.diskDetailStr + " (" + StorageDaemon.diskPct + "%)"
                     pct: StorageDaemon.diskPct
+                }
+            }
+
+            // ─── NETWORK ─────────────────────────────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
+                    text: "NETWORK"
+                    color: ThemeDaemon.accent
+                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.8
+                }
+
+                ResourceRow {
+                    icon: "󰇚"
+                    label: "Download"
+                    value: NetworkDaemon.downloadStr
+                    showBar: false
+                }
+
+                ResourceRow {
+                    icon: "󰕒"
+                    label: "Upload"
+                    value: NetworkDaemon.uploadStr
+                    showBar: false
                 }
             }
 
@@ -273,44 +245,12 @@ PanelWindow {
         }
     }
 
-    component SysInfoRow: RowLayout {
-        property string icon: ""
-        property string label: ""
-        property string value: ""
-
-        Layout.fillWidth: true
-        spacing: 6
-
-        Text {
-            text: icon
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 11
-            color: ThemeDaemon.textSecondary
-            Layout.preferredWidth: 14
-        }
-
-        Text {
-            text: label
-            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-            font.pixelSize: 10
-            color: ThemeDaemon.textSecondary
-            Layout.fillWidth: true
-        }
-
-        Text {
-            text: value
-            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-            font.pixelSize: 10
-            font.weight: Font.Medium
-            color: ThemeDaemon.textPrimary
-        }
-    }
-
     component ResourceRow: ColumnLayout {
         property string icon: ""
         property string label: ""
         property string value: ""
         property int pct: 0
+        property bool showBar: true
 
         Layout.fillWidth: true
         spacing: 3
@@ -341,10 +281,13 @@ PanelWindow {
                 font.pixelSize: 10
                 font.weight: Font.Medium
                 color: ThemeDaemon.textPrimary
+                elide: Text.ElideRight
+                Layout.maximumWidth: 175
             }
         }
 
         Rectangle {
+            visible: showBar
             Layout.fillWidth: true
             height: 3
             radius: 1.5

@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
+import Quickshell.Wayland
 import "../../daemon/theme"
 import "../../daemon/system"
 
@@ -8,23 +10,24 @@ PanelWindow {
     id: osdRoot
 
     property bool isOpen: false
-    property string osdKind: "volume" // "volume" | "brightness"
-    property int displayValue: 0
-    property bool isMuted: false
+    property string lastChanged: "volume" // "volume" | "brightness"
     property bool _ready: false
 
     anchors {
-        bottom: true
+        right: true
     }
     margins {
-        bottom: 64
+        right: (ThemeDaemon.notificationPanelOpen ? ThemeDaemon.notificationPanelWidth : 0)
+             + (ThemeDaemon.powerPanelOpen ? ThemeDaemon.powerPanelWidth : 0)
     }
-    implicitWidth: 256
-    implicitHeight: 52
+    implicitWidth: dockWrap.bodyWidth
+    implicitHeight: dockWrap.bodyHeight + dockWrap.earSize * 2
     color: "transparent"
     exclusiveZone: 0
     focusable: false
-    visible: isOpen || pill.opacity > 0.01
+    WlrLayershell.namespace: "quickshell-osd"
+    WlrLayershell.layer: WlrLayer.Overlay
+    visible: isOpen || dockWrap.opacity > 0.01
 
     Timer {
         id: startupGuard
@@ -43,18 +46,14 @@ PanelWindow {
 
     function showVolume() {
         if (!_ready) return;
-        osdKind = "volume";
-        displayValue = VolumeDaemon.volume;
-        isMuted = VolumeDaemon.muted;
+        lastChanged = "volume";
         isOpen = true;
         hideTimer.restart();
     }
 
     function showBrightness() {
         if (!_ready) return;
-        osdKind = "brightness";
-        displayValue = BrightnessDaemon.brightness;
-        isMuted = false;
+        lastChanged = "brightness";
         isOpen = true;
         hideTimer.restart();
     }
@@ -70,85 +69,210 @@ PanelWindow {
         function onBrightnessChanged() { osdRoot.showBrightness(); }
     }
 
-    readonly property string osdIcon: {
-        if (osdKind === "brightness") {
-            if (displayValue < 35) return "󰃞";
-            if (displayValue < 70) return "󰃟";
-            return "󰃠";
-        }
-        if (isMuted || displayValue === 0) return "󰖁";
-        if (displayValue < 35) return "󰕿";
-        if (displayValue < 70) return "󰖀";
+    readonly property string volumeIcon: {
+        if (VolumeDaemon.muted || VolumeDaemon.volume === 0) return "󰖁";
+        if (VolumeDaemon.volume < 35) return "󰕿";
+        if (VolumeDaemon.volume < 70) return "󰖀";
         return "󰕾";
     }
 
-    readonly property color barColor: {
-        if (osdKind === "volume" && isMuted) return ThemeDaemon.accentRed;
-        if (osdKind === "brightness") return ThemeDaemon.accentYellow;
-        return ThemeDaemon.accent;
+    readonly property string brightnessIcon: {
+        if (BrightnessDaemon.brightness < 35) return "󰃞";
+        if (BrightnessDaemon.brightness < 70) return "󰃟";
+        return "󰃠";
     }
 
-    Rectangle {
-        id: pill
-        anchors.fill: parent
-        anchors.margins: 2
-        radius: 14
-        color: ThemeDaemon.bgElevated
-        border.color: ThemeDaemon.border
-        border.width: 1
+    readonly property color volColor: VolumeDaemon.muted ? ThemeDaemon.accentRed : ThemeDaemon.accent
+
+    Item {
+        id: dockWrap
+
+        readonly property int earSize: 28
+        readonly property int cornerRadius: 20
+        readonly property int bodyWidth: 64
+        readonly property int bodyHeight: contentCol.implicitHeight + 28
+
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: bodyWidth
+        height: bodyHeight + earSize * 2
 
         opacity: osdRoot.isOpen ? 1.0 : 0.0
         transform: Translate {
-            y: osdRoot.isOpen ? 0 : 14
-            Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            x: osdRoot.isOpen ? 0 : 110
+            Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         }
-        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-        RowLayout {
-            anchors {
-                fill: parent
-                leftMargin: 14
-                rightMargin: 14
+        // Concave-ear dock silhouette matching PowerPanel & NotificationPanel
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillColor: ThemeDaemon.bgBase
+
+                startX: dockWrap.bodyWidth
+                startY: 0
+
+                // Top-right concave flare into screen edge or NotificationPanel left edge
+                PathQuad {
+                    x: dockWrap.bodyWidth - dockWrap.earSize
+                    y: dockWrap.earSize
+                    controlX: dockWrap.bodyWidth
+                    controlY: dockWrap.earSize
+                }
+                // Top edge
+                PathLine {
+                    x: dockWrap.cornerRadius
+                    y: dockWrap.earSize
+                }
+                // Top-left convex corner
+                PathQuad {
+                    x: 0
+                    y: dockWrap.earSize + dockWrap.cornerRadius
+                    controlX: 0
+                    controlY: dockWrap.earSize
+                }
+                // Left edge
+                PathLine {
+                    x: 0
+                    y: dockWrap.earSize + dockWrap.bodyHeight - dockWrap.cornerRadius
+                }
+                // Bottom-left convex corner
+                PathQuad {
+                    x: dockWrap.cornerRadius
+                    y: dockWrap.earSize + dockWrap.bodyHeight
+                    controlX: 0
+                    controlY: dockWrap.earSize + dockWrap.bodyHeight
+                }
+                // Bottom edge
+                PathLine {
+                    x: dockWrap.bodyWidth - dockWrap.earSize
+                    y: dockWrap.earSize + dockWrap.bodyHeight
+                }
+                // Bottom-right concave flare into screen edge or NotificationPanel left edge
+                PathQuad {
+                    x: dockWrap.bodyWidth
+                    y: dockWrap.earSize * 2 + dockWrap.bodyHeight
+                    controlX: dockWrap.bodyWidth
+                    controlY: dockWrap.earSize + dockWrap.bodyHeight
+                }
+                // Close along right edge
+                PathLine {
+                    x: dockWrap.bodyWidth
+                    y: 0
+                }
             }
-            spacing: 10
+        }
 
-            Text {
-                text: osdRoot.osdIcon
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 16
-                color: osdRoot.barColor
-                Layout.preferredWidth: 20
-                horizontalAlignment: Text.AlignHCenter
-            }
+        ColumnLayout {
+            id: contentCol
+            anchors.centerIn: parent
+            spacing: 12
 
-            // Progress track
-            Rectangle {
-                Layout.fillWidth: true
-                height: 6
-                radius: 3
-                color: ThemeDaemon.bgTrack
+            // Top: Volume
+            ColumnLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 6
+                opacity: osdRoot.lastChanged === "volume" ? 1.0 : 0.78
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: osdRoot.volumeIcon
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 16
+                    color: osdRoot.volColor
+                }
 
                 Rectangle {
-                    height: parent.height
-                    radius: 3
-                    width: (osdRoot.osdKind === "volume" && osdRoot.isMuted)
-                        ? 0
-                        : Math.max(0, Math.min(parent.width, parent.width * (osdRoot.displayValue / 100.0)))
-                    color: osdRoot.barColor
+                    Layout.alignment: Qt.AlignHCenter
+                    width: 8
+                    Layout.preferredHeight: 88
+                    radius: 4
+                    color: ThemeDaemon.bgTrack
 
-                    Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        radius: 4
+                        height: VolumeDaemon.muted
+                            ? 0
+                            : Math.max(0, Math.min(parent.height, parent.height * (VolumeDaemon.volume / 100.0)))
+                        color: osdRoot.volColor
+
+                        Behavior on height { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 32
+                    horizontalAlignment: Text.AlignHCenter
+                    text: VolumeDaemon.muted ? "Mute" : (VolumeDaemon.volume + "%")
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                    color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ThemeDaemon.textPrimary
                 }
             }
 
-            Text {
-                text: (osdRoot.osdKind === "volume" && osdRoot.isMuted) ? "Mute" : (osdRoot.displayValue + "%")
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 11
-                font.weight: Font.DemiBold
-                color: (osdRoot.osdKind === "volume" && osdRoot.isMuted) ? ThemeDaemon.accentRed : ThemeDaemon.textPrimary
-                Layout.preferredWidth: 34
-                horizontalAlignment: Text.AlignRight
+            Rectangle {
+                Layout.alignment: Qt.AlignHCenter
+                width: 28
+                height: 1
+                color: ThemeDaemon.borderSoft
+            }
+
+            // Bottom: Brightness
+            ColumnLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 6
+                opacity: osdRoot.lastChanged === "brightness" ? 1.0 : 0.78
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: osdRoot.brightnessIcon
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 16
+                    color: ThemeDaemon.accentYellow
+                }
+
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    width: 8
+                    Layout.preferredHeight: 88
+                    radius: 4
+                    color: ThemeDaemon.bgTrack
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        radius: 4
+                        height: Math.max(0, Math.min(parent.height, parent.height * (BrightnessDaemon.brightness / 100.0)))
+                        color: ThemeDaemon.accentYellow
+
+                        Behavior on height { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                    }
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 32
+                    horizontalAlignment: Text.AlignHCenter
+                    text: BrightnessDaemon.brightness + "%"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                    color: ThemeDaemon.textPrimary
+                }
             }
         }
     }

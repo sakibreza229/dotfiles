@@ -8,11 +8,12 @@ PanelWindow {
     id: powerPanel
 
     property bool isOpen: false
+    onIsOpenChanged: ThemeDaemon.powerPanelOpen = isOpen
 
     readonly property var actions: [
         { id: "lock",      label: "Lock",      icon: "lock",      color: ThemeDaemon.accentYellow,    cmd: ["sh", "-c", "command -v hyprlock >/dev/null 2>&1 && hyprlock || loginctl lock-session"] },
         { id: "logout",    label: "Logout",    icon: "logout",    color: ThemeDaemon.accentGreen,     cmd: ["hyprctl", "dispatch", "exit"] },
-        { id: "sleep",     label: "Sleep",     icon: "moon",      color: ThemeDaemon.accent,          cmd: ["systemctl", "suspend"] },
+        { id: "sleep",     label: "Sleep",     icon: "sleep",     color: ThemeDaemon.accent,          cmd: ["systemctl", "suspend"] },
         { id: "hibernate", label: "Hibernate", icon: "hibernate", color: ThemeDaemon.accentSecondary, cmd: ["systemctl", "hibernate"] },
         { id: "restart",   label: "Restart",   icon: "restart",   color: ThemeDaemon.accentPeach,     cmd: ["systemctl", "reboot"] },
         { id: "shutdown",  label: "Shutdown",  icon: "power",     color: ThemeDaemon.accentRed,       cmd: ["systemctl", "poweroff"] }
@@ -44,11 +45,13 @@ PanelWindow {
 
         readonly property int earSize: 28
         readonly property int cornerRadius: 20
-        readonly property int bodyWidth: 74
-        readonly property int bodyHeight: contentCol.implicitHeight + 24
+        readonly property int bodyWidth: 84
+        readonly property int bodyHeight: contentCol.implicitHeight + 28
 
         anchors.right: parent.right
+        anchors.rightMargin: ThemeDaemon.notificationPanelOpen ? ThemeDaemon.notificationPanelWidth : 0
         anchors.verticalCenter: parent.verticalCenter
+        Behavior on anchors.rightMargin { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         width: bodyWidth
         height: bodyHeight + earSize * 2
 
@@ -134,7 +137,7 @@ PanelWindow {
             id: contentCol
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: 0
-            spacing: 7
+            spacing: 8
 
             Repeater {
                 model: powerPanel.actions
@@ -143,9 +146,9 @@ PanelWindow {
                     id: squircle
                     required property var modelData
 
-                    Layout.preferredWidth: 56
-                    Layout.preferredHeight: 52
-                    radius: 14
+                    Layout.preferredWidth: 64
+                    Layout.preferredHeight: 60
+                    radius: 16
                     color: btnMouse.containsMouse ? modelData.color : ThemeDaemon.bgPill
                     scale: btnMouse.containsMouse ? 1.06 : 1.0
 
@@ -160,13 +163,14 @@ PanelWindow {
                             Layout.alignment: Qt.AlignHCenter
                             name: squircle.modelData.icon
                             color: btnMouse.containsMouse ? ThemeDaemon.bgBase : squircle.modelData.color
-                            size: 18
+                            size: 22
 
                             Behavior on color { ColorAnimation { duration: 140 } }
                         }
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
+                            visible: btnMouse.containsMouse
                             text: squircle.modelData.label
                             color: btnMouse.containsMouse ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"

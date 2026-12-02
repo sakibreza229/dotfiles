@@ -17,6 +17,7 @@ Scope {
     id: notifRoot
 
     property bool isOpen: false
+    onIsOpenChanged: ThemeDaemon.notificationPanelOpen = isOpen
     property bool dnd: false
     property bool awakeActive: false
     readonly property int unreadCount: notifServer.trackedNotifications.values ? notifServer.trackedNotifications.values.length : 0
@@ -776,26 +777,34 @@ Scope {
                         visible: notifRoot.unreadCount === 0
                         spacing: 12
 
-                        Rectangle {
+                        Item {
                             Layout.alignment: Qt.AlignHCenter
-                            width: 64
-                            height: 64
-                            radius: 32
-                            color: Colors.withAlpha("22", Colors.rawOnSurface)
-                            border.color: ThemeDaemon.borderSoft
-                            border.width: 1
+                            implicitWidth: 200
+                            implicitHeight: 88
 
-                            VectorIcon {
-                                anchors.centerIn: parent
-                                name: notifRoot.dnd ? "bell-off" : "bell"
-                                color: ThemeDaemon.textMuted
-                                size: 28
+                            Image {
+                                id: dinoImage
+                                anchors.fill: parent
+                                source: Qt.resolvedUrl("../../assets/dino.png")
+                                sourceSize: Qt.size(400, 176)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: dinoImage
+                                source: dinoImage
+                                brightness: 1.0
+                                colorization: 1.0
+                                colorizationColor: "#ffffff"
+                                opacity: 0.7
                             }
                         }
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: notifRoot.dnd ? "Do Not Disturb is on" : "All up to date!"
+                            text: notifRoot.dnd ? "Do Not Disturb is on" : "No notifications"
                             color: ThemeDaemon.textSecondary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 13

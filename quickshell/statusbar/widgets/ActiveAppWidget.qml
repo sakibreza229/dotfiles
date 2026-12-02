@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Widgets
 import "../../daemon/hyprland"
 import "../../daemon/theme"
@@ -272,6 +273,49 @@ Rectangle {
                     }
                 }
 
+                // Drag / Move Window (interactive mouse drag)
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    radius: 6
+                    color: dragMouse.containsMouse ? ThemeDaemon.bgHoverSoft : ThemeDaemon.bgPill
+                    Behavior on color { ColorAnimation { duration: 100 } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 8
+
+                        Text {
+                            text: "󰆾"
+                            color: dragMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 13
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Move Window"
+                            color: ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+                    }
+
+                    MouseArea {
+                        id: dragMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            activeAppWidget.closeAppMenu();
+                            activeAppWidget.startInteractiveDrag();
+                        }
+                    }
+                }
+
                 // Move to Workspace
                 Rectangle {
                     Layout.fillWidth: true
@@ -392,6 +436,116 @@ Rectangle {
             if (mouse.button === Qt.RightButton) {
                 if (activeAppWidget.appMenuOpen) activeAppWidget.closeAppMenu();
                 else activeAppWidget.openAppMenu();
+            }
+        }
+    }
+
+    property bool dragActive: false
+    property string dragAddress: ""
+    property int dragOrigX: 0
+    property int dragOrigY: 0
+    property int dragWidth: 600
+    property int dragHeight: 400
+    property bool dragWasFloating: false
+
+    function startInteractiveDrag() {
+        var addr = HyprlandDaemon.activeAddress;
+        if (!addr || addr.length === 0) return;
+        dragAddress = addr;
+        dragOrigX = HyprlandDaemon.activeX;
+        dragOrigY = HyprlandDaemon.activeY;
+        dragWidth = HyprlandDaemon.activeWidth > 0 ? HyprlandDaemon.activeWidth : 600;
+        dragHeight = HyprlandDaemon.activeHeight > 0 ? HyprlandDaemon.activeHeight : 400;
+        dragWasFloating = HyprlandDaemon.activeFloating;
+        if (!dragWasFloating) {
+            HyprlandDaemon.toggleWindowFloat(addr);
+            HyprlandDaemon.activeFloating = true;
+        }
+        dragActive = true;
+    }
+
+    function finishInteractiveDrag() {
+        dragActive = false;
+        HyprlandDaemon.refreshActiveWindow();
+    }
+
+    function cancelInteractiveDrag() {
+        if (dragAddress.length > 0) {
+            HyprlandDaemon.moveWindowExact(dragAddress, dragOrigX, dragOrigY);
+            if (!dragWasFloating) {
+                HyprlandDaemon.toggleWindowFloat(dragAddress);
+                HyprlandDaemon.activeFloating = false;
+            }
+        }
+        dragActive = false;
+        HyprlandDaemon.refreshActiveWindow();
+    }
+
+    PanelWindow {
+        id: dragOverlay
+        visible: activeAppWidget.dragActive
+        color: "transparent"
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        WlrLayershell.namespace: "quickshell-window-drag"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.keyboardFocus: activeAppWidget.dragActive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        FocusScope {
+            anchors.fill: parent
+            focus: activeAppWidget.dragActive
+
+            Keys.onEscapePressed: activeAppWidget.cancelInteractiveDrag()
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.ClosedHandCursor
+
+                onPositionChanged: mouse => {
+                    if (!activeAppWidget.dragActive) return;
+                    var targetX = Math.round(mouse.x - activeAppWidget.dragWidth / 2);
+                    var targetY = Math.round(Math.max(46, mouse.y - 18));
+                    HyprlandDaemon.moveWindowExact(activeAppWidget.dragAddress, targetX, targetY);
+                }
+
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        activeAppWidget.cancelInteractiveDrag();
+                    } else if (mouse.button === Qt.LeftButton) {
+                        activeAppWidget.finishInteractiveDrag();
+                    }
+                }
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 28
+                implicitWidth: dragHintText.implicitWidth + 24
+                implicitHeight: 30
+                radius: 15
+                color: ThemeDaemon.bgSurface
+                border.color: ThemeDaemon.borderSoft
+                border.width: 1
+
+                Text {
+                    id: dragHintText
+                    anchors.centerIn: parent
+                    text: "Move mouse to drag  •  Click to drop  •  Right-click / Esc to cancel"
+                    color: ThemeDaemon.textPrimary
+                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                }
             }
         }
     }

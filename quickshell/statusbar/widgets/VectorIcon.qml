@@ -606,11 +606,32 @@ Canvas {
             ctx.stroke();
             break;
 
+        case "sleep":
+            ctx.beginPath();
+            // Bottom-left large Z
+            ctx.moveTo(2.8, 9.4); ctx.lineTo(7.4, 9.4); ctx.lineTo(2.8, 13.8); ctx.lineTo(7.4, 13.8);
+            // Middle medium Z
+            ctx.moveTo(7.4, 5.4); ctx.lineTo(11.0, 5.4); ctx.lineTo(7.4, 8.8); ctx.lineTo(11.0, 8.8);
+            // Top-right small Z
+            ctx.moveTo(10.6, 2.2); ctx.lineTo(13.4, 2.2); ctx.lineTo(10.6, 4.8); ctx.lineTo(13.4, 4.8);
+            ctx.stroke();
+            break;
+
         case "hibernate":
             ctx.beginPath();
-            ctx.moveTo(8, 2.2); ctx.lineTo(8, 13.8);
-            ctx.moveTo(3.0, 5.1); ctx.lineTo(13.0, 10.9);
-            ctx.moveTo(13.0, 5.1); ctx.lineTo(3.0, 10.9);
+            for (var k = 0; k < 6; k++) {
+                var ang = (k * Math.PI) / 3.0 - Math.PI / 2.0;
+                var tx = 8 + 5.8 * Math.cos(ang);
+                var ty = 8 + 5.8 * Math.sin(ang);
+                ctx.moveTo(8, 8);
+                ctx.lineTo(tx, ty);
+                var bx = 8 + 3.6 * Math.cos(ang);
+                var by = 8 + 3.6 * Math.sin(ang);
+                ctx.moveTo(bx, by);
+                ctx.lineTo(8 + 5.0 * Math.cos(ang - 0.42), 8 + 5.0 * Math.sin(ang - 0.42));
+                ctx.moveTo(bx, by);
+                ctx.lineTo(8 + 5.0 * Math.cos(ang + 0.42), 8 + 5.0 * Math.sin(ang + 0.42));
+            }
             ctx.stroke();
             break;
 

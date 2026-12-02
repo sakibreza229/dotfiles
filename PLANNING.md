@@ -26,3 +26,22 @@
      - Auto-dim screen, lock with `hyprlock`, and DPMS off/suspend timeouts.
      - Start `hypridle` via `exec-once` in `hypr/hyprland.lua`.
   4. Wire lock action in `PowerPanel.qml` and `ArchMenuPanel.qml` / `keybindings.lua` (`SUPER + L` → `hyprlock`).
+
+---
+
+## 3. Default Applications & Dotfiles Integration
+- **Goal**: Standardize default apps across Hyprland, XDG MIME associations, and Quickshell.
+- **Target Apps**:
+  - **Image Viewer**: `swayimg` (remove `qimgv`)
+  - **CLI File Manager**: `yazi`
+  - **GUI File Manager**: `nemo` (replace `dolphin` in `hypr/hyprland.lua` & `QuickAppsPanel`)
+  - **Video Player**: `mpv`
+- **Steps**:
+  1. Install missing packages & remove `qimgv`:
+     ```bash
+     sudo pacman -S swayimg yazi nemo mpv
+     sudo pacman -Rns qimgv
+     ```
+  2. Configure `swayimg` (`swayimg/config`), `yazi` (`yazi/`), and `mpv` (`mpv/`) in dotfiles and symlink to `~/.config/`.
+  3. Set XDG MIME defaults (`xdg-mime default ...`) for images (`swayimg`), videos (`mpv`), and directories (`nemo`).
+  4. Update `hypr/hyprland.lua` (`fileManager = "nemo"`) and `QuickAppsPanel` / `QuickToolsWidget` default pinned apps.

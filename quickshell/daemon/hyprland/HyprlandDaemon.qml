@@ -8,10 +8,15 @@ Scope {
     id: hyprDaemon
 
     property int currentWsId: 1
+    property string activeAddress: ""
     property string activeTitle: ""
     property string activeAppClass: ""
     property bool activeFloating: false
     property bool activePinned: false
+    property int activeX: 0
+    property int activeY: 0
+    property int activeWidth: 0
+    property int activeHeight: 0
     property var occupiedWorkspaces: ({})
     property string workspaceStyle: "ring" // "dot" | "ring" | "square" | "name" | "number"
     property var wsConfig: ({
@@ -126,6 +131,28 @@ Scope {
         Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.close()"]);
     }
 
+    function moveWindowExact(address, x, y) {
+        if (!address || moveWindowProc.running) return;
+        moveWindowProc.command = [
+            "hyprctl", "dispatch",
+            "hl.dsp.window.move({ x = " + Math.round(x) + ", y = " + Math.round(y) + ", exact = true, window = 'address:" + address + "' })"
+        ];
+        moveWindowProc.running = true;
+    }
+
+    function toggleWindowFloat(address) {
+        if (!address) return;
+        Quickshell.execDetached([
+            "hyprctl", "dispatch",
+            "hl.dsp.window.float({ action = 'toggle', window = 'address:" + address + "' })"
+        ]);
+    }
+
+    Process {
+        id: moveWindowProc
+        running: false
+    }
+
     function refreshWorkspaces() {
         if (!workspacesProc.running) {
             workspacesProc.running = true;
@@ -156,15 +183,24 @@ Scope {
         id: initWindowProc
         command: ["hyprctl", "activewindow", "-j"]
         running: true
-        stdout: SplitParser {
-            onRead: data => {
+        stdout: StdioCollector {
+            onStreamFinished: {
                 try {
-                    var obj = JSON.parse(data);
+                    var obj = JSON.parse(text);
+                    hyprDaemon.activeAddress = obj.address || "";
                     if (obj.class) hyprDaemon.activeAppClass = obj.class;
                     if (obj.title) hyprDaemon.activeTitle = obj.title;
                     if (obj.workspace && obj.workspace.id) hyprDaemon.currentWsId = obj.workspace.id;
                     hyprDaemon.activeFloating = (obj.floating === true);
                     hyprDaemon.activePinned = (obj.pinned === true);
+                    if (obj.at && obj.at.length >= 2) {
+                        hyprDaemon.activeX = obj.at[0];
+                        hyprDaemon.activeY = obj.at[1];
+                    }
+                    if (obj.size && obj.size.length >= 2) {
+                        hyprDaemon.activeWidth = obj.size[0];
+                        hyprDaemon.activeHeight = obj.size[1];
+                    }
                 } catch(e) {}
             }
         }

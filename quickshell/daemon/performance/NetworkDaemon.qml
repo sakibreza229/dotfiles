@@ -7,6 +7,8 @@ Scope {
     id: networkDaemon
 
     property string netSpeedStr: "↓0K ↑0K"
+    property string downloadStr: "0K/s"
+    property string uploadStr: "0K/s"
     property double prevNetRx: -1
     property double prevNetTx: -1
     property double prevNetTime: 0
@@ -36,7 +38,11 @@ Scope {
                     var dt = (now - networkDaemon.prevNetTime) / 1000.0;
                     var rxRate = Math.max(0, (rx - networkDaemon.prevNetRx) / dt);
                     var txRate = Math.max(0, (tx - networkDaemon.prevNetTx) / dt);
-                    networkDaemon.netSpeedStr = "↓" + networkDaemon.formatRate(rxRate) + " ↑" + networkDaemon.formatRate(txRate);
+                    var dl = networkDaemon.formatRate(rxRate);
+                    var ul = networkDaemon.formatRate(txRate);
+                    networkDaemon.downloadStr = dl + "/s";
+                    networkDaemon.uploadStr = ul + "/s";
+                    networkDaemon.netSpeedStr = "↓" + dl + " ↑" + ul;
                 }
                 networkDaemon.prevNetRx = rx;
                 networkDaemon.prevNetTx = tx;

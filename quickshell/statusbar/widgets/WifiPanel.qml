@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import "../../daemon/connectivity"
+import "../../daemon/performance"
 import "../../daemon/theme"
 
 PanelWindow {
@@ -237,7 +238,7 @@ PanelWindow {
                         }
 
                         Text {
-                            text: "Connected"
+                            text: "Connected  •  ↓ " + NetworkDaemon.downloadStr + "  ↑ " + NetworkDaemon.uploadStr
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 9
                             color: ThemeDaemon.accentGreen
