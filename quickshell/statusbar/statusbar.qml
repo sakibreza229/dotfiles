@@ -144,6 +144,8 @@ PanelWindow {
                 screenRef: root.screen
                 panelAnchorX: leftSection.x + quickToolsWidget.x + (quickToolsWidget.width / 2) + root.margins.left
             }
+
+            MediaWidget {}
         }
 
         // ─── Center Section ────────────────────────────────────────────────
@@ -182,7 +184,7 @@ PanelWindow {
                 }
             }
 
-            MediaWidget {}
+            // MediaWidget {}
             CenterActionButton {}
         }
 
