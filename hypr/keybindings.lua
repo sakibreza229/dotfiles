@@ -1,7 +1,7 @@
 return function(opts)
     local mainMod     = opts.mainMod or "SUPER"
     local terminal    = opts.terminal or "kitty"
-    local fileManager = opts.fileManager or "dolphin"
+    local fileManager = opts.fileManager or "nemo"
     local menu        = opts.menu or "quickshell ipc call launcher toggle"
 
     -- Core apps & window actions

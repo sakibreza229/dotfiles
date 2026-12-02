@@ -3,7 +3,7 @@
 add_newline = true
 
 format = '''
-[┌──\(](bold #cba6f7)$username[㉿](bold #cba6f7)$hostname[\)-\[](bold #cba6f7)$directory[\]](bold #cba6f7) $git_branch$git_status$fill$cmd_duration
+[┌──\(](bold #cba6f7)$username[@](bold #cba6f7)$hostname[\)-\[](bold #cba6f7)$directory[\]](bold #cba6f7) $git_branch$git_status$fill$cmd_duration
 [└─](bold #cba6f7)$character'''
 
 [fill]

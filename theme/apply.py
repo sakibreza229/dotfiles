@@ -20,10 +20,14 @@ WAL_COLORS = HOME / ".cache" / "wal" / "colors.json"
 WAL_BIN = HOME / ".local" / "bin" / "wal"
 
 TARGETS = {
-    "kitty.conf.tpl": HOME / ".config" / "kitty" / "colors.conf",
-    "btop.theme.tpl": HOME / ".config" / "btop" / "themes" / "dynamic.theme",
-    "cava.tpl": HOME / ".config" / "cava" / "themes" / "dynamic",
-    "starship.toml.tpl": HOME / ".config" / "starship.toml",
+    "kitty.conf.tpl": [HOME / ".config" / "kitty" / "colors.conf"],
+    "btop.theme.tpl": [HOME / ".config" / "btop" / "themes" / "dynamic.theme"],
+    "cava.tpl": [HOME / ".config" / "cava" / "themes" / "dynamic"],
+    "starship.toml.tpl": [HOME / ".config" / "starship.toml"],
+    "gtk.css.tpl": [
+        HOME / ".config" / "gtk-3.0" / "gtk.css",
+        HOME / ".config" / "gtk-4.0" / "gtk.css",
+    ],
 }
 
 
@@ -86,19 +90,20 @@ def palette_from_wallpaper(wallpaper_path: str, is_dark: bool) -> dict[str, str]
 
 
 def render_templates(palette: dict[str, str]) -> None:
-    for tpl_name, dest_path in TARGETS.items():
+    for tpl_name, dest_paths in TARGETS.items():
         tpl_path = TEMPLATES_DIR / tpl_name
         if not tpl_path.exists():
             continue
         content = tpl_path.read_text(encoding="utf-8")
         for key, val in palette.items():
             content = content.replace(f"{{{{{key}}}}}", val)
-        dest_path.parent.mkdir(parents=True, exist_ok=True)
-        dest_path.write_text(content, encoding="utf-8")
+        for dest_path in dest_paths:
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            dest_path.write_text(content, encoding="utf-8")
 
 
 def reload_apps(palette: dict[str, str]) -> None:
-    colors_conf = str(TARGETS["kitty.conf.tpl"])
+    colors_conf = str(TARGETS["kitty.conf.tpl"][0])
     sockets = sorted(Path("/tmp").glob("kitty-rc*"))
     if sockets:
         for sock in sockets:
