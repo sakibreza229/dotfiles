@@ -749,11 +749,14 @@ Scope {
                         ScrollBar.vertical: ScrollBar {
                             id: notifScrollBar
                             width: 4
-                            policy: notifList.contentHeight > notifList.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                            policy: notifList.contentHeight > notifList.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                             contentItem: Rectangle {
-                                implicitWidth: 3
+                                implicitWidth: 4
                                 radius: 2
-                                color: notifScrollBar.pressed ? ThemeDaemon.accentSecondary : ThemeDaemon.textMuted
+                                color: (notifScrollBar.pressed || notifScrollBar.hovered)
+                                    ? ThemeDaemon.accent
+                                    : Qt.rgba(ThemeDaemon.textMuted.r, ThemeDaemon.textMuted.g, ThemeDaemon.textMuted.b, 0.75)
+                                Behavior on color { ColorAnimation { duration: 120 } }
                             }
                             background: Item {}
                         }

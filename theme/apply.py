@@ -28,6 +28,7 @@ TARGETS = {
         HOME / ".config" / "gtk-3.0" / "gtk.css",
         HOME / ".config" / "gtk-4.0" / "gtk.css",
     ],
+    "fastfetch.jsonc.tpl": [HOME / ".config" / "fastfetch" / "config.jsonc"],
 }
 
 
