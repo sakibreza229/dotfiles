@@ -19,6 +19,7 @@ ShellRoot {
 
     PolkitDialog {}
     OsdPopup {}
+    ScreenshotOverlay {}
 
     // Ensure ThemeDaemon, ClipboardTool, and ColorPickerTool initialize on startup
     readonly property color _themeAccent: ThemeDaemon.accent
@@ -30,6 +31,12 @@ ShellRoot {
         function toggle(): void { launcher.toggle(); }
         function open(): void { launcher.open(); }
         function close(): void { launcher.close(); }
+    }
+
+    IpcHandler {
+        target: "screenshot"
+        function region(): void { ScreenshotTool.captureRegion(); }
+        function full(): void { ScreenshotTool.captureFull(); }
     }
 
     IpcHandler {

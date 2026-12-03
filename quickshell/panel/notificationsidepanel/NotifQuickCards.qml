@@ -12,15 +12,15 @@ Rectangle {
     signal toggleDnd()
 
     Layout.fillWidth: true
-    Layout.preferredHeight: 132
-    radius: 24
+    Layout.preferredHeight: 142
+    radius: 20
     color: ThemeDaemon.bgPill
     border.color: ThemeDaemon.borderSoft
     border.width: 1
 
     GridLayout {
         anchors.fill: parent
-        anchors.margins: 5
+        anchors.margins: 10
         columns: 2
         rowSpacing: 6
         columnSpacing: 6
@@ -188,10 +188,12 @@ Rectangle {
                     spacing: 1
 
                     Text {
-                        text: "DND"
+                        Layout.fillWidth: true
+                        text: "Do Not Disturb"
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 12
                         font.weight: Font.Bold
+                        elide: Text.ElideRight
                         color: cardsRoot.dnd ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
                     }
 

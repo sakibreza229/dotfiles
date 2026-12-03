@@ -10,21 +10,9 @@ PanelWindow {
 
     property bool isOpen: false
     property int selectedIndex: 0
-    property string searchQuery: ""
     readonly property var allWallpapers: WallpaperDaemon.wallpapers
     readonly property string currentWallpaper: WallpaperDaemon.currentWallpaper
-
-    readonly property var wallpapers: {
-        var q = searchQuery.trim().toLowerCase();
-        if (q.length === 0) return allWallpapers;
-        var out = [];
-        for (var i = 0; i < allWallpapers.length; i++) {
-            var p = allWallpapers[i];
-            var name = p.split("/").pop().toLowerCase();
-            if (name.indexOf(q) !== -1) out.push(p);
-        }
-        return out;
-    }
+    readonly property var wallpapers: WallpaperDaemon.wallpapers
 
     function fileBaseName(path) {
         if (!path) return "";
@@ -45,15 +33,13 @@ PanelWindow {
     exclusiveZone: 0
 
     function open() {
-        searchQuery = "";
-        searchInput.text = "";
         isOpen = true;
         WallpaperDaemon.refreshWallpapers();
         if (currentWallpaper.length > 0) {
             var idx = wallpapers.indexOf(currentWallpaper);
             if (idx !== -1) selectedIndex = idx;
         }
-        focusTimer.restart();
+        keyScope.forceActiveFocus();
     }
 
     function close() {
@@ -82,15 +68,6 @@ PanelWindow {
         WallpaperDaemon.applyWallpaper(wallpapers[wrapped]);
     }
 
-    Timer {
-        id: focusTimer
-        interval: 40
-        repeat: false
-        onTriggered: {
-            if (picker.isOpen) searchInput.forceActiveFocus();
-        }
-    }
-
     // Click outside card to close
     MouseArea {
         anchors.fill: parent
@@ -103,7 +80,7 @@ PanelWindow {
         id: card
         anchors.centerIn: parent
         width: 1060
-        height: 390
+        height: 380
         radius: 16
         color: ThemeDaemon.bgBase
         border.color: ThemeDaemon.border
@@ -119,158 +96,55 @@ PanelWindow {
             anchors.fill: parent
         }
 
+        FocusScope {
+            id: keyScope
+            anchors.fill: parent
+            focus: picker.isOpen
+
+            Keys.onEscapePressed: picker.close()
+            Keys.onReturnPressed: {
+                if (picker.wallpapers.length > 0) {
+                    picker.selectAndApply(picker.selectedIndex);
+                    picker.close();
+                }
+            }
+            Keys.onLeftPressed: picker.selectAndApply(picker.selectedIndex - 1)
+            Keys.onRightPressed: picker.selectAndApply(picker.selectedIndex + 1)
+            Keys.onUpPressed: picker.selectAndApply(picker.selectedIndex - 1)
+            Keys.onDownPressed: picker.selectAndApply(picker.selectedIndex + 1)
+        }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
             spacing: 12
 
-            // ─── Top Search Bar ──────────────────────────────────────────────
+            // ─── Minimal Header ──────────────────────────────────────────────
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
 
-                Rectangle {
+                Text {
+                    text: "󰸉"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 15
+                    color: ThemeDaemon.accent
+                }
+
+                Text {
                     Layout.fillWidth: true
-                    height: 38
-                    radius: 19
-                    color: ThemeDaemon.bgPill
-                    border.color: searchInput.activeFocus ? ThemeDaemon.accent : ThemeDaemon.borderSoft
-                    border.width: 1
-
-                    RowLayout {
-                        anchors {
-                            fill: parent
-                            leftMargin: 14
-                            rightMargin: 12
-                        }
-                        spacing: 8
-
-                        Text {
-                            text: "󰍉"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
-                            color: ThemeDaemon.accent
-                        }
-
-                        TextInput {
-                            id: searchInput
-                            Layout.fillWidth: true
-                            color: ThemeDaemon.textPrimary
-                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                            font.pixelSize: 12
-                            clip: true
-                            onTextChanged: {
-                                picker.searchQuery = text;
-                                picker.selectedIndex = 0;
-                            }
-
-                            Keys.onEscapePressed: picker.close()
-                            Keys.onReturnPressed: {
-                                if (picker.wallpapers.length > 0) {
-                                    picker.selectAndApply(picker.selectedIndex);
-                                    picker.close();
-                                }
-                            }
-                            Keys.onLeftPressed: picker.selectAndApply(picker.selectedIndex - 1)
-                            Keys.onRightPressed: picker.selectAndApply(picker.selectedIndex + 1)
-                            Keys.onUpPressed: picker.selectAndApply(picker.selectedIndex - 1)
-                            Keys.onDownPressed: picker.selectAndApply(picker.selectedIndex + 1)
-
-                            Text {
-                                visible: parent.text.length === 0
-                                text: "Search wallpapers..."
-                                color: ThemeDaemon.textMuted
-                                font: parent.font
-                            }
-                        }
-
-                        Text {
-                            visible: searchInput.text.length > 0
-                            text: "󰅖"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            color: ThemeDaemon.textMuted
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    searchInput.text = "";
-                                    searchInput.forceActiveFocus();
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Transition Mode Pill
-                Rectangle {
-                    Layout.preferredHeight: 38
-                    Layout.preferredWidth: transLabel.implicitWidth + 22
-                    radius: 19
-                    color: transMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
-                    border.color: ThemeDaemon.borderSoft
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                    Text {
-                        id: transLabel
-                        anchors.centerIn: parent
-                        text: "Anim: " + WallpaperDaemon.transitionMode
-                        color: ThemeDaemon.accentSecondary
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                    }
-
-                    MouseArea {
-                        id: transMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: WallpaperDaemon.cycleTransitionMode()
-                    }
-                }
-
-                // Random Wallpaper Pill
-                Rectangle {
-                    Layout.preferredHeight: 38
-                    Layout.preferredWidth: randLabel.implicitWidth + 22
-                    radius: 19
-                    color: randMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
-                    border.color: ThemeDaemon.borderSoft
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                    Text {
-                        id: randLabel
-                        anchors.centerIn: parent
-                        text: "󰒟 Random"
-                        color: ThemeDaemon.accent
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                    }
-
-                    MouseArea {
-                        id: randMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (picker.wallpapers.length > 0) {
-                                var idx = Math.floor(Math.random() * picker.wallpapers.length);
-                                picker.selectAndApply(idx);
-                            }
-                        }
-                    }
+                    text: "Wallpapers"
+                    color: ThemeDaemon.textPrimary
+                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
                 }
 
                 // Close Button
                 Rectangle {
-                    Layout.preferredHeight: 38
-                    Layout.preferredWidth: 38
-                    radius: 19
+                    Layout.preferredHeight: 32
+                    Layout.preferredWidth: 32
+                    radius: 16
                     color: closeMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
                     border.color: ThemeDaemon.borderSoft
                     border.width: 1

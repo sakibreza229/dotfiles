@@ -32,8 +32,19 @@ Item {
         } else {
             activeMode = (map[modeName] !== undefined) ? map[modeName] : 2;
         }
-        originX = 0.1 + Math.random() * 0.8;
-        originY = 0.1 + Math.random() * 0.8;
+
+        // Truly random anywhere on screen, just avoiding landing near the previous origin
+        var nx = 0.5;
+        var ny = 0.5;
+        for (var attempt = 0; attempt < 12; attempt++) {
+            nx = 0.04 + Math.random() * 0.92;
+            ny = 0.04 + Math.random() * 0.92;
+            var dx = nx - originX;
+            var dy = ny - originY;
+            if (Math.sqrt(dx * dx + dy * dy) >= 0.42) break;
+        }
+        originX = nx;
+        originY = ny;
     }
 
     function _applySource(src) {
