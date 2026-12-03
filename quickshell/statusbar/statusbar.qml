@@ -109,43 +109,19 @@ PanelWindow {
 
             WorkspaceWidget {}
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: ThemeDaemon.textMuted
-                font.pixelSize: 9
-            }
-
             SystemTrayWidget {
                 id: systemTrayWidget
                 screenRef: root.screen
                 panelAnchorX: leftSection.x + systemTrayWidget.x + root.margins.left
             }
 
-            Text {
-                visible: systemTrayWidget.visible
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: ThemeDaemon.textMuted
-                font.pixelSize: 9
-            }
-
             ActiveAppWidget {}
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: ThemeDaemon.textMuted
-                font.pixelSize: 9
-            }
 
             QuickToolsWidget {
                 id: quickToolsWidget
                 screenRef: root.screen
                 panelAnchorX: leftSection.x + quickToolsWidget.x + (quickToolsWidget.width / 2) + root.margins.left
             }
-
-            MediaWidget {}
         }
 
         // ─── Center Section ────────────────────────────────────────────────
@@ -184,7 +160,8 @@ PanelWindow {
                 }
             }
 
-            // MediaWidget {}
+            MediaWidget {}
+
             CenterActionButton {}
         }
 
@@ -196,33 +173,20 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 5
 
+
+            // Recorder Indicator
+            ScrRecTimer {}
+
             ConnectivityWidget {
                 id: connectivityWidget
                 screenRef: root.screen
                 panelAnchorX: rightSection.x + connectivityWidget.x + root.margins.left
             }
 
-            // Recorder Indicator
-            ScreenRecorderIndicatorWidget {}
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: ThemeDaemon.textMuted
-                font.pixelSize: 9
-            }
-
             PerformanceWidget {
                 id: performanceWidget
                 screenRef: root.screen
                 panelAnchorX: rightSection.x + performanceWidget.x + root.margins.left
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: ThemeDaemon.textMuted
-                font.pixelSize: 9
             }
 
             SystemControlsWidget {

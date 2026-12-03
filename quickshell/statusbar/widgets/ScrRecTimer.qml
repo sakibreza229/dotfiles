@@ -10,9 +10,9 @@ Rectangle {
     width: recRow.implicitWidth + 14
     radius: 6
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    color: recIndicatorMouse.containsMouse
-        ? ThemeDaemon.accentRed
-        : Qt.rgba(ThemeDaemon.accentRed.r, ThemeDaemon.accentRed.g, ThemeDaemon.accentRed.b, 0.18)
+    color: recIndicatorMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
+    border.color: ThemeDaemon.borderSoft
+    border.width: 1
 
     Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -33,7 +33,7 @@ Rectangle {
                 width: 8
                 height: 8
                 radius: 4
-                color: recIndicatorMouse.containsMouse ? "#ffffff" : ThemeDaemon.accentRed
+                color: ThemeDaemon.accentRed
 
                 ParallelAnimation {
                     running: ScreenRecorderTool.isRecording
@@ -56,7 +56,7 @@ Rectangle {
                 width: 8
                 height: 8
                 radius: 4
-                color: recIndicatorMouse.containsMouse ? "#ffffff" : ThemeDaemon.accentRed
+                color: ThemeDaemon.accentRed
             }
         }
 
@@ -65,7 +65,7 @@ Rectangle {
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
             font.pixelSize: 11
             font.weight: Font.DemiBold
-            color: recIndicatorMouse.containsMouse ? "#ffffff" : ThemeDaemon.accentRed
+            color: ThemeDaemon.textPrimary
             anchors.verticalCenter: parent.verticalCenter
         }
     }

@@ -24,7 +24,7 @@ PowerProfilePanel 1.0 PowerProfilePanel.qml
 QuickAppsPanel 1.0 QuickAppsPanel.qml
 QuickToolsPanel 1.0 QuickToolsPanel.qml
 QuickToolsWidget 1.0 QuickToolsWidget.qml
-ScreenRecorderIndicatorWidget 1.0 ScreenRecorderIndicatorWidget.qml
+ScrRecTimer 1.0 ScrRecTimer.qml
 SettingsPanel 1.0 SettingsPanel.qml
 SystemControlsWidget 1.0 SystemControlsWidget.qml
 SystemTrayWidget 1.0 SystemTrayWidget.qml

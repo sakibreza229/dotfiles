@@ -11,7 +11,14 @@ Scope {
     property string picturesDir: "/home/sr/Pictures/Wallpapers"
     property string transitionMode: "random"
     readonly property var transitionModes: ["random", "grow", "outer"]
+    readonly property bool onCooldown: cooldownTimer.running
     property var _scanBuffer: []
+
+    Timer {
+        id: cooldownTimer
+        interval: 1000
+        repeat: false
+    }
 
     function cycleTransitionMode() {
         var idx = transitionModes.indexOf(transitionMode);
@@ -27,6 +34,8 @@ Scope {
 
     function applyWallpaper(path) {
         if (!path || path.length === 0) return;
+        if (cooldownTimer.running || path === currentWallpaper) return;
+        cooldownTimer.restart();
         currentWallpaper = path;
 
         var escaped = path.replace(/'/g, "'\\''");
