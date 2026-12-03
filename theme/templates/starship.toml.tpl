@@ -3,7 +3,7 @@
 add_newline = true
 
 format = '''
-[┌──\(](bold {{secondary}})$username[@](bold {{secondary}})$hostname[\)-\[](bold {{secondary}})$directory[\]](bold {{secondary}}) $git_branch$git_status$fill$cmd_duration
+[┌──\(](bold {{secondary}})$username[@](bold {{secondary}})$hostname[\)-\[](bold {{secondary}})$directory[\]](bold {{secondary}}) $git_branch$git_status$package$python$nodejs$rust$golang$lua$fill$cmd_duration
 [└─](bold {{secondary}})$character'''
 
 [fill]
@@ -46,11 +46,41 @@ renamed = "󰑕 ${count} "
 deleted = "󰆴 ${count} "
 format = "([$all_status$ahead_behind]($style))"
 
+[package]
+symbol = "󰏗 "
+style = "bold {{peach}}"
+format = "[$symbol$version]($style) "
+
+[python]
+symbol = " "
+style = "bold {{warning}}"
+format = "[$symbol$version]($style) "
+
+[nodejs]
+symbol = " "
+style = "bold {{green}}"
+format = "[$symbol$version]($style) "
+
+[rust]
+symbol = " "
+style = "bold {{peach}}"
+format = "[$symbol$version]($style) "
+
+[golang]
+symbol = " "
+style = "bold {{tertiary}}"
+format = "[$symbol$version]($style) "
+
+[lua]
+symbol = " "
+style = "bold {{primary}}"
+format = "[$symbol$version]($style) "
+
 [cmd_duration]
 min_time = 0
 show_milliseconds = true
 style = "dimmed {{outline}}"
-format = "[$duration]($style)"
+format = "[󱎫 $duration]($style)"
 
 [character]
 success_symbol = '[\$](bold {{primary}}) '
