@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Widgets
-import "../../daemon/theme"
+import "../daemon/theme"
 
 PanelWindow {
     id: allAppsPanel

@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
-import "../../daemon/hyprland"
-import "../../daemon/theme"
+import "../daemon/hyprland"
+import "../daemon/theme"
 
 PanelWindow {
     id: settingsPanel

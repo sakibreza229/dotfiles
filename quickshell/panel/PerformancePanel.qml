@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import "../../daemon/performance"
-import "../../daemon/theme"
+import "../daemon/performance"
+import "../daemon/theme"
 
 PanelWindow {
     id: perfPanel

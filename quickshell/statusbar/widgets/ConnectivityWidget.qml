@@ -1,6 +1,7 @@
 import QtQuick
 import "../../daemon/connectivity"
 import "../../daemon/theme"
+import "../../panel"
 
 Rectangle {
     id: connectivityWidget

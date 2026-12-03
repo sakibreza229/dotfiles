@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
-import "../../daemon/theme"
+import "../daemon/theme"
+import "../statusbar/widgets"
 
 PanelWindow {
     id: powerPanel

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../daemon/system"
 import "widgets"
+import "../panel"
 import "../daemon/theme"
 
 PanelWindow {

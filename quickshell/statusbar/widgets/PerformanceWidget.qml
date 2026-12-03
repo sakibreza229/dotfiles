@@ -1,6 +1,7 @@
 import QtQuick
 import "../../daemon/performance"
 import "../../daemon/theme"
+import "../../panel"
 
 Rectangle {
     id: perfWidget

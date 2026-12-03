@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
-import "../../daemon/theme"
-import "../../daemon/system"
+import "../daemon/theme"
+import "../daemon/system"
 
 PanelWindow {
     id: osdRoot

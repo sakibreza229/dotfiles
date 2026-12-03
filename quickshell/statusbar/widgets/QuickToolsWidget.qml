@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../../tools"
 import "../../daemon/theme"
+import "../../panel"
 
 Rectangle {
     id: quickToolsWidget

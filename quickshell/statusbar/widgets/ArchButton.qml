@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../../daemon/theme"
+import "../../panel"
 
 Rectangle {
     id: archButton

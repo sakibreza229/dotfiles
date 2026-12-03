@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
-import "../../daemon/theme"
+import "../daemon/theme"
 
 PanelWindow {
     id: quickAppsPanel

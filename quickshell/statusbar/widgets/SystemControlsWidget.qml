@@ -1,6 +1,7 @@
 import QtQuick
 import "../../daemon/system"
 import "../../daemon/theme"
+import "../../panel"
 
 Rectangle {
     id: systemControlsWidget

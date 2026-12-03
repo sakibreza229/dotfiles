@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
-import "../../daemon/connectivity"
-import "../../daemon/theme"
+import "../daemon/connectivity"
+import "../daemon/theme"
+import "../statusbar/widgets"
 
 PanelWindow {
     id: btPanel

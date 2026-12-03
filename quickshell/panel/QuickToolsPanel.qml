@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
-import "../../daemon/theme"
-import "../../tools"
+import "../daemon/theme"
+import "../tools"
+import "../statusbar/widgets"
 
 PanelWindow {
     id: quickToolsPanel
