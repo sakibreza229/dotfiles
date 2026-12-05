@@ -12,10 +12,10 @@ PanelWindow {
     onIsOpenChanged: ThemeDaemon.powerPanelOpen = isOpen
 
     readonly property var actions: [
-        { id: "lock",      label: "Lock",      icon: "lock",      color: ThemeDaemon.accentYellow,    cmd: ["sh", "-c", "command -v hyprlock >/dev/null 2>&1 && hyprlock || loginctl lock-session"] },
+        { id: "lock",      label: "Lock",      icon: "lock",      color: ThemeDaemon.accentYellow,    cmd: ["sh", "-c", "if command -v hyprlock >/dev/null 2>&1; then hyprlock; else notify-send -u normal -a 'Power Menu' 'Lock Unavailable' 'hyprlock is not installed (sudo pacman -S hyprlock)'; fi"] },
         { id: "logout",    label: "Logout",    icon: "logout",    color: ThemeDaemon.accentGreen,     cmd: ["sh", "-c", "hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || loginctl terminate-user \"$USER\""] },
         { id: "sleep",     label: "Sleep",     icon: "sleep",     color: ThemeDaemon.accent,          cmd: ["systemctl", "suspend"] },
-        { id: "hibernate", label: "Hibernate", icon: "hibernate", color: ThemeDaemon.accentSecondary, cmd: ["systemctl", "hibernate"] },
+        { id: "hibernate", label: "Hibernate", icon: "hibernate", color: ThemeDaemon.accentSecondary, cmd: ["sh", "-c", "if grep -qw disk /sys/power/state 2>/dev/null && grep -q 'resume=' /proc/cmdline 2>/dev/null && swapon --noheadings 2>/dev/null | grep -q .; then systemctl hibernate || notify-send -u normal -a 'Power Menu' 'Hibernation Failed' 'You must set up hibernation prerequisites first. Check our GitHub repo for details.'; else notify-send -u normal -a 'Power Menu' 'Hibernation Not Configured' 'You must set up hibernation prerequisites first. Check our GitHub repo for details.'; fi"] },
         { id: "restart",   label: "Restart",   icon: "restart",   color: ThemeDaemon.accentPeach,     cmd: ["systemctl", "reboot"] },
         { id: "shutdown",  label: "Shutdown",  icon: "power",     color: ThemeDaemon.accentRed,       cmd: ["systemctl", "poweroff"] }
     ]
