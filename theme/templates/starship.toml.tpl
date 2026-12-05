@@ -3,7 +3,7 @@
 add_newline = true
 
 format = '''
-[┌──\(](bold {{secondary}})$username[@](bold {{secondary}})$hostname[\)-\[](bold {{secondary}})$directory[\]](bold {{secondary}}) $git_branch$git_status$package$python$nodejs$rust$golang$lua$fill$cmd_duration
+[┌──\(](bold {{secondary}})$username[@](bold {{secondary}})$hostname[\)-\[](bold {{secondary}})$directory[\]](bold {{secondary}}) $git_branch$git_status$package$python$nodejs$rust$golang$lua$c$java$php$ruby$fill$cmd_duration
 [└─](bold {{secondary}})$character'''
 
 [fill]
@@ -49,32 +49,52 @@ format = "([$all_status$ahead_behind]($style))"
 [package]
 symbol = "󰏗 "
 style = "bold {{peach}}"
-format = "[$symbol$version]($style) "
+format = "[${symbol}Pkg $version]($style) "
 
 [python]
 symbol = " "
 style = "bold {{warning}}"
-format = "[$symbol$version]($style) "
+format = "[${symbol}Python $version( \\($virtualenv\\))]($style) "
 
 [nodejs]
 symbol = " "
 style = "bold {{green}}"
-format = "[$symbol$version]($style) "
+format = "[${symbol}Node $version]($style) "
 
 [rust]
 symbol = " "
 style = "bold {{peach}}"
-format = "[$symbol$version]($style) "
+format = "[${symbol}Rust $version]($style) "
 
 [golang]
 symbol = " "
 style = "bold {{tertiary}}"
-format = "[$symbol$version]($style) "
+format = "[${symbol}Go $version]($style) "
 
 [lua]
 symbol = " "
 style = "bold {{primary}}"
-format = "[$symbol$version]($style) "
+format = "[${symbol}Lua $version]($style) "
+
+[c]
+symbol = " "
+style = "bold {{primary}}"
+format = "[${symbol}C $version]($style) "
+
+[java]
+symbol = " "
+style = "bold {{error}}"
+format = "[${symbol}Java $version]($style) "
+
+[php]
+symbol = " "
+style = "bold {{secondary}}"
+format = "[${symbol}PHP $version]($style) "
+
+[ruby]
+symbol = " "
+style = "bold {{error}}"
+format = "[${symbol}Ruby $version]($style) "
 
 [cmd_duration]
 min_time = 0

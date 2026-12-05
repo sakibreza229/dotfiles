@@ -280,50 +280,109 @@ Scope {
                 }
                 spacing: 10
 
-                // Minimal Header: Count + "notifications" + Clear
+                // Header: "Notifications" + Circular Count Badge  ...  Bell (DND) + Clear All Icon
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
-                    spacing: 6
+                    spacing: 8
 
                     Text {
-                        visible: notifRoot.unreadCount > 0
-                        text: notifRoot.unreadCount
-                        color: ThemeDaemon.textSecondary
+                        text: "Notifications"
+                        color: ThemeDaemon.textPrimary
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 13
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: notifRoot.unreadCount > 0
-                            ? (notifRoot.unreadCount === 1 ? "notification" : "notifications")
-                            : "Notifications"
-                        color: ThemeDaemon.textSecondary
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
+                    Rectangle {
                         visible: notifRoot.unreadCount > 0
-                        text: "Clear"
-                        color: clearHdrMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.textMuted
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
+                        width: Math.max(20, countBadgeTxt.implicitWidth + 10)
+                        height: 20
+                        radius: 10
+                        color: ThemeDaemon.bgHover
 
+                        Text {
+                            id: countBadgeTxt
+                            anchors.centerIn: parent
+                            text: notifRoot.unreadCount
+                            color: ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                            font.pixelSize: 11
+                            font.weight: Font.Bold
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    // Bell / DND Toggle Button
+                    Rectangle {
+                        width: 26
+                        height: 26
+                        radius: 8
+                        color: bellHdrMouse.containsMouse ? ThemeDaemon.bgHover : "transparent"
                         Behavior on color { ColorAnimation { duration: 100 } }
+
+                        VectorIcon {
+                            anchors.centerIn: parent
+                            name: notifRoot.dnd ? "bell-off" : "bell"
+                            color: notifRoot.dnd
+                                ? ThemeDaemon.accentRed
+                                : (bellHdrMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.textSecondary)
+                            size: 15
+                        }
+
+                        MouseArea {
+                            id: bellHdrMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: notifRoot.dnd = !notifRoot.dnd
+                        }
+                    }
+
+                    // Clear All (staggered 3-line icon)
+                    Rectangle {
+                        width: 26
+                        height: 26
+                        radius: 8
+                        opacity: notifRoot.unreadCount > 0 ? 1.0 : 0.35
+                        color: clearHdrMouse.containsMouse && notifRoot.unreadCount > 0 ? ThemeDaemon.bgHover : "transparent"
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 2.5
+
+                            Rectangle {
+                                width: 13
+                                height: 1.8
+                                radius: 1
+                                anchors.right: parent.right
+                                color: clearHdrMouse.containsMouse && notifRoot.unreadCount > 0 ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                            }
+                            Rectangle {
+                                width: 10
+                                height: 1.8
+                                radius: 1
+                                anchors.right: parent.right
+                                color: clearHdrMouse.containsMouse && notifRoot.unreadCount > 0 ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                            }
+                            Rectangle {
+                                width: 7
+                                height: 1.8
+                                radius: 1
+                                anchors.right: parent.right
+                                color: clearHdrMouse.containsMouse && notifRoot.unreadCount > 0 ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                            }
+                        }
 
                         MouseArea {
                             id: clearHdrMouse
                             anchors.fill: parent
-                            anchors.margins: -4
+                            enabled: notifRoot.unreadCount > 0
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            cursorShape: notifRoot.unreadCount > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: {
                                 notifRoot.toastList = [];
                                 var list = notifServer.trackedNotifications.values;

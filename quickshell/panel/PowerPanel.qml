@@ -13,7 +13,7 @@ PanelWindow {
 
     readonly property var actions: [
         { id: "lock",      label: "Lock",      icon: "lock",      color: ThemeDaemon.accentYellow,    cmd: ["sh", "-c", "command -v hyprlock >/dev/null 2>&1 && hyprlock || loginctl lock-session"] },
-        { id: "logout",    label: "Logout",    icon: "logout",    color: ThemeDaemon.accentGreen,     cmd: ["hyprctl", "dispatch", "exit"] },
+        { id: "logout",    label: "Logout",    icon: "logout",    color: ThemeDaemon.accentGreen,     cmd: ["sh", "-c", "hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || loginctl terminate-user \"$USER\""] },
         { id: "sleep",     label: "Sleep",     icon: "sleep",     color: ThemeDaemon.accent,          cmd: ["systemctl", "suspend"] },
         { id: "hibernate", label: "Hibernate", icon: "hibernate", color: ThemeDaemon.accentSecondary, cmd: ["systemctl", "hibernate"] },
         { id: "restart",   label: "Restart",   icon: "restart",   color: ThemeDaemon.accentPeach,     cmd: ["systemctl", "reboot"] },
