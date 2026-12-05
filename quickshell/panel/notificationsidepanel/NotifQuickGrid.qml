@@ -40,7 +40,7 @@ Rectangle {
                 { id: "mic",     label: "Mic",     icon: MicDaemon.muted ? "mic-off" : "mic",           active: !MicDaemon.muted },
                 { id: "theme",   label: "Theme",   icon: "balance",                                     active: false },
                 { id: "capture", label: "Capture", icon: "screenshot",                                  active: false },
-                { id: "record",  label: "Record",  icon: "record",                                      active: ScreenRecorderTool.isRecording },
+                { id: "record",  label: "Record",  icon: "record",                                      active: ScreenshotTool.isRecording },
                 { id: "picker",  label: "Picker",  icon: "colorpicker",                                 active: false },
                 { id: "emoji",   label: "Emoji",   icon: "emoji",                                       active: false },
                 { id: "timer",   label: "Timer",   icon: "clock",                                       active: false },
@@ -85,7 +85,11 @@ Rectangle {
                             else if (id === "mic") MicDaemon.toggleMute();
                             else if (id === "theme") { gridRoot.closePanel(); Quickshell.execDetached(["quickshell", "ipc", "call", "theme", "toggle"]); }
                             else if (id === "capture") { gridRoot.closePanel(); ScreenshotTool.captureRegion(); }
-                            else if (id === "record") { gridRoot.closePanel(); ScreenRecorderTool.toggle(); }
+                            else if (id === "record") {
+                                gridRoot.closePanel();
+                                if (ScreenshotTool.isRecording) ScreenshotTool.stopRecording();
+                                else ScreenshotTool.openInMode("record");
+                            }
                             else if (id === "picker") { gridRoot.closePanel(); ColorPickerTool.toggle(); }
                             else if (id === "emoji") { gridRoot.closePanel(); EmojiTool.toggle(); }
                             else if (id === "timer") { gridRoot.closePanel(); TimerTool.toggle(); }

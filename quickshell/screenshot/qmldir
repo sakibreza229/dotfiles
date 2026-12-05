@@ -1,0 +1,7 @@
+ShotCountdown 1.0 ShotCountdown.qml
+ShotFrame 1.0 ShotFrame.qml
+ShotLoupe 1.0 ShotLoupe.qml
+ShotMarks 1.0 ShotMarks.qml
+ShotOverlay 1.0 ShotOverlay.qml
+ShotTextPanel 1.0 ShotTextPanel.qml
+ShotToolbar 1.0 ShotToolbar.qml

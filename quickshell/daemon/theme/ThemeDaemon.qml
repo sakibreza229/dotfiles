@@ -229,11 +229,31 @@ Scope {
         }
     }
 
+    property string _pendingWallpaper: ""
+
+    Timer {
+        id: wallpaperThemeDelay
+        interval: 1050
+        repeat: false
+        onTriggered: {
+            if (themeDaemon._pendingWallpaper.length > 0) {
+                themeDaemon.runThemeSync("wallpaper", themeDaemon._pendingWallpaper);
+            }
+        }
+    }
+
     function updateFromWallpaper(path, force) {
         if (!path || path.length === 0) return;
         if (!force && path === _lastWallpaper) return;
         _lastWallpaper = path;
-        runThemeSync("wallpaper", path);
+        _pendingWallpaper = path;
+        if (force) {
+            wallpaperThemeDelay.stop();
+            runThemeSync("wallpaper", path);
+        } else {
+            // Let the 1000ms wallpaper shader animation finish smoothly before running wal
+            wallpaperThemeDelay.restart();
+        }
     }
 
     Process {

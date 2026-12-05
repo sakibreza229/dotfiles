@@ -396,7 +396,7 @@ Scope {
 
                 // Active Screen Recording Banner
                 Rectangle {
-                    visible: ScreenRecorderTool.isRecording
+                    visible: ScreenshotTool.isRecording
                     Layout.fillWidth: true
                     Layout.preferredHeight: 36
                     radius: 10
@@ -419,7 +419,7 @@ Scope {
                             color: ThemeDaemon.accentRed
 
                             SequentialAnimation on opacity {
-                                running: ScreenRecorderTool.isRecording
+                                running: ScreenshotTool.isRecording
                                 loops: Animation.Infinite
                                 NumberAnimation { to: 0.25; duration: 550 }
                                 NumberAnimation { to: 1.0; duration: 550 }
@@ -428,7 +428,7 @@ Scope {
 
                         Text {
                             Layout.fillWidth: true
-                            text: "Recording  " + ScreenRecorderTool.formattedTime
+                            text: "Recording  " + ScreenshotTool.formattedTime
                             color: ThemeDaemon.textPrimary
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 11
@@ -457,7 +457,7 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: ScreenRecorderTool.stopRecording()
+                                onClicked: ScreenshotTool.stopRecording()
                             }
                         }
                     }

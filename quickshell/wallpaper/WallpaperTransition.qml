@@ -19,9 +19,35 @@ Item {
     // Debounce timer — absorbs rapid switches, only applies the latest source
     Timer {
         id: debounce
-        interval: 80
+        interval: 25
         repeat: false
-        onTriggered: root._applySource(root._pendingSource)
+        onTriggered: {
+            if (!root._pendingSource || root._pendingSource.length === 0) return;
+            if (preloadImg.source.toString() === root._pendingSource && preloadImg.status === Image.Ready) {
+                root._applySource(root._pendingSource);
+            } else {
+                preloadImg.source = root._pendingSource;
+            }
+        }
+    }
+
+    // Pre-decode incoming 1080p texture asynchronously before starting the shader
+    // so frame 1 of the animation has zero JPEG decode / upload stutter
+    Image {
+        id: preloadImg
+        visible: false
+        asynchronous: true
+        cache: true
+        fillMode: Image.PreserveAspectCrop
+        sourceSize: (root.imageSourceSize.width > 0 && root.imageSourceSize.height > 0)
+            ? root.imageSourceSize
+            : Qt.size(Math.max(1, root.width), Math.max(1, root.height))
+
+        onStatusChanged: {
+            if (status === Image.Ready && source.toString() === root._pendingSource) {
+                root._applySource(root._pendingSource);
+            }
+        }
     }
 
     function pickTransitionParams() {
@@ -96,7 +122,7 @@ Item {
         id: transitionAnim
         running: false
         duration: root.duration
-        easing.type: Easing.InOutCubic
+        easing.type: Easing.OutCubic
         to: 1
     }
 
@@ -141,8 +167,10 @@ Item {
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        sourceSize: root.imageSourceSize
-        layer.enabled: true
+        sourceSize: (root.imageSourceSize.width > 0 && root.imageSourceSize.height > 0)
+            ? root.imageSourceSize
+            : Qt.size(Math.max(1, root.width), Math.max(1, root.height))
+        layer.enabled: root.transitionProgress < 1 || capture1.visible || capture2.visible
 
         onStatusChanged: {
             if (status === Image.Ready && source.toString() === root._pendingSource && root.transitionProgress < 1) {

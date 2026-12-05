@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../../daemon/theme"
+import "../../tools"
 import "../../statusbar/widgets"
 import ".."
 
@@ -295,6 +296,9 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            if (cardRoot.notif && cardRoot.notif.appName === "Screenshot" && actPill.modelData.text === "Save") {
+                                ScreenshotTool.saveLastCapture();
+                            }
                             actPill.modelData.invoke();
                             cardRoot.closeRequested();
                         }

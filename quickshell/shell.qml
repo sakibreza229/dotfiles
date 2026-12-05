@@ -9,6 +9,7 @@ import "daemon/system"
 import "statusbar"
 import "statusbar/widgets"
 import "panel"
+import "screenshot"
 import "launcher"
 import "wallpaper"
 import "tools"
@@ -19,7 +20,8 @@ ShellRoot {
 
     PolkitDialog {}
     OsdPopup {}
-    ScreenshotOverlay {}
+    ShotOverlay {}
+    ShotTextPanel {}
 
     // Ensure ThemeDaemon, ClipboardTool, and ColorPickerTool initialize on startup
     readonly property color _themeAccent: ThemeDaemon.accent

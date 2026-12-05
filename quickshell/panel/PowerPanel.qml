@@ -143,54 +143,72 @@ PanelWindow {
             Repeater {
                 model: powerPanel.actions
 
-                delegate: Rectangle {
-                    id: squircle
+                delegate: ColumnLayout {
+                    id: actionSlot
                     required property var modelData
+                    required property int index
+                    spacing: 8
 
-                    Layout.preferredWidth: 64
-                    Layout.preferredHeight: 60
-                    radius: 16
-                    color: btnMouse.containsMouse ? modelData.color : ThemeDaemon.bgPill
-                    scale: btnMouse.containsMouse ? 1.06 : 1.0
-
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        spacing: 3
-
-                        VectorIcon {
-                            Layout.alignment: Qt.AlignHCenter
-                            name: squircle.modelData.icon
-                            color: btnMouse.containsMouse ? ThemeDaemon.bgBase : squircle.modelData.color
-                            size: 22
-
-                            Behavior on color { ColorAnimation { duration: 140 } }
-                        }
-
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: btnMouse.containsMouse
-                            text: squircle.modelData.label
-                            color: btnMouse.containsMouse ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
-                            font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                            font.pixelSize: 9
-                            font.weight: Font.Medium
-
-                            Behavior on color { ColorAnimation { duration: 140 } }
-                        }
+                    // Center kurukuru.gif between the first 3 and last 3 power buttons
+                    AnimatedImage {
+                        visible: actionSlot.index === 3
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 64
+                        Layout.preferredHeight: 54
+                        source: Qt.resolvedUrl("../assets/kurukuru.gif")
+                        fillMode: Image.PreserveAspectFit
+                        playing: powerPanel.isOpen && visible
+                        smooth: true
                     }
 
-                    MouseArea {
-                        id: btnMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            var cmd = squircle.modelData.cmd;
-                            powerPanel.close();
-                            Quickshell.execDetached(cmd);
+                    Rectangle {
+                        id: squircle
+
+                        Layout.preferredWidth: 64
+                        Layout.preferredHeight: 60
+                        radius: 16
+                        color: btnMouse.containsMouse ? actionSlot.modelData.color : ThemeDaemon.bgPill
+                        scale: btnMouse.containsMouse ? 1.06 : 1.0
+
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: 3
+
+                            VectorIcon {
+                                Layout.alignment: Qt.AlignHCenter
+                                name: actionSlot.modelData.icon
+                                color: btnMouse.containsMouse ? ThemeDaemon.bgBase : actionSlot.modelData.color
+                                size: 22
+
+                                Behavior on color { ColorAnimation { duration: 140 } }
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                visible: btnMouse.containsMouse
+                                text: actionSlot.modelData.label
+                                color: btnMouse.containsMouse ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
+                                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                                font.pixelSize: 9
+                                font.weight: Font.Medium
+
+                                Behavior on color { ColorAnimation { duration: 140 } }
+                            }
+                        }
+
+                        MouseArea {
+                            id: btnMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                var cmd = actionSlot.modelData.cmd;
+                                powerPanel.close();
+                                Quickshell.execDetached(cmd);
+                            }
                         }
                     }
                 }

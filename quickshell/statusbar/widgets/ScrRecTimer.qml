@@ -5,7 +5,7 @@ import "../../tools"
 Rectangle {
     id: indicatorRoot
 
-    visible: ScreenRecorderTool.isRecording
+    visible: ScreenshotTool.isRecording
     height: 28
     width: recRow.implicitWidth + 14
     radius: 6
@@ -36,7 +36,7 @@ Rectangle {
                 color: ThemeDaemon.accentRed
 
                 ParallelAnimation {
-                    running: ScreenRecorderTool.isRecording
+                    running: ScreenshotTool.isRecording
                     loops: Animation.Infinite
 
                     SequentialAnimation {
@@ -61,7 +61,7 @@ Rectangle {
         }
 
         Text {
-            text: ScreenRecorderTool.formattedTime
+            text: ScreenshotTool.formattedTime
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
             font.pixelSize: 11
             font.weight: Font.DemiBold
@@ -75,6 +75,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: ScreenRecorderTool.stopRecording()
+        onClicked: ScreenshotTool.stopRecording()
     }
 }

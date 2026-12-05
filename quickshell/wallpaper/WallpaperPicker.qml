@@ -52,14 +52,14 @@ PanelWindow {
     }
 
     function nextWallpaper() {
-        if (allWallpapers.length === 0 || WallpaperDaemon.onCooldown) return;
+        if (allWallpapers.length === 0) return;
         var cur = allWallpapers.indexOf(currentWallpaper);
         var next = (cur + 1) % allWallpapers.length;
         WallpaperDaemon.applyWallpaper(allWallpapers[next]);
     }
 
     function selectAndApply(index) {
-        if (wallpapers.length === 0 || WallpaperDaemon.onCooldown) return;
+        if (wallpapers.length === 0) return;
         var n = wallpapers.length;
         var wrapped = ((index % n) + n) % n;
         if (wrapped !== selectedIndex) {

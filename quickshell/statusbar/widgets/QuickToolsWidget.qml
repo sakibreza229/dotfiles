@@ -157,7 +157,8 @@ Rectangle {
         } else if (toolId === "colorpicker") {
             ColorPickerTool.toggle();
         } else if (toolId === "record") {
-            ScreenRecorderTool.toggle();
+            if (ScreenshotTool.isRecording) ScreenshotTool.stopRecording();
+            else ScreenshotTool.openInMode("record");
         } else if (toolId === "timer") {
             TimerTool.toggle();
         }
