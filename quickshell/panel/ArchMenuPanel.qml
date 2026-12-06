@@ -34,7 +34,7 @@ PanelWindow {
         } else if (itemId === "theme") {
             Quickshell.execDetached(["quickshell", "ipc", "call", "theme", "open"]);
         } else if (itemId === "settings") {
-            Quickshell.execDetached(["hyprmod"]);
+            Quickshell.execDetached(["quickshell", "ipc", "call", "settings", "open"]);
         } else if (itemId === "about") {
             Quickshell.execDetached(["kitty", "--hold", "fastfetch"]);
         }

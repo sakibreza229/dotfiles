@@ -1,4 +1,6 @@
 //@ pragma UseQApplication
+//@ pragma IconTheme Colloid-Wal-Dark
+//@ pragma DefaultEnv QT_QPA_PLATFORMTHEME=gtk3
 import QtQuick
 import Quickshell
 import Quickshell.Io

@@ -291,7 +291,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: AudioDeviceDaemon.setDefaultSink(sinkRow.modelData.name)
+                        onClicked: AudioDeviceDaemon.selectOutput(sinkRow.modelData)
                     }
                 }
             }

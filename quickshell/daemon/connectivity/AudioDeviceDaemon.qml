@@ -24,6 +24,32 @@ Scope {
         refreshDelayTimer.restart();
     }
 
+    function selectOutput(item) {
+        if (!item) return;
+        if (item.name && item.name.length > 0) {
+            setDefaultSink(item.name);
+            return;
+        }
+        if (item.cardName && item.profileName) {
+            var py = "import json, subprocess, sys, time\n" +
+                "card, profile, hint = sys.argv[1], sys.argv[2], sys.argv[3].lower()\n" +
+                "subprocess.run(['pactl', 'set-card-profile', card, profile], check=False)\n" +
+                "card_suffix = card.split('.', 1)[-1]\n" +
+                "for _ in range(12):\n" +
+                "    time.sleep(0.1)\n" +
+                "    sinks = json.loads(subprocess.check_output(['pactl', '-f', 'json', 'list', 'sinks'], text=True))\n" +
+                "    for s in sinks:\n" +
+                "        name = s.get('name', '')\n" +
+                "        ap = str(s.get('active_port', '')).lower()\n" +
+                "        desc = s.get('description', '').lower()\n" +
+                "        if card_suffix in name and (hint in ap or hint in name.lower() or hint in desc):\n" +
+                "            subprocess.run(['pactl', 'set-default-sink', name], check=False)\n" +
+                "            sys.exit(0)\n";
+            Quickshell.execDetached(["python3", "-c", py, item.cardName, item.profileName, item.portHint || ""]);
+            refreshDelayTimer.restart();
+        }
+    }
+
     function setDefaultSource(name) {
         if (!name) return;
         defaultSource = name;
@@ -38,6 +64,31 @@ Scope {
         onTriggered: audioDeviceDaemon.refresh()
     }
 
+    function _formatOutputLabel(rawDesc, portDesc) {
+        var label = portDesc || rawDesc || "Unknown Output";
+        if (label.indexOf("HDMI / DisplayPort") === 0) {
+            return label.replace(" Output", "");
+        }
+        if (rawDesc && rawDesc.indexOf("500 Series Chipset Family") !== -1 && portDesc) {
+            return portDesc + " (HD Audio)";
+        }
+        return rawDesc || label;
+    }
+
+    function _pickProfileForPort(portProfiles, cardProfiles) {
+        if (!portProfiles || !cardProfiles) return "";
+        var fallback = "";
+        for (var i = 0; i < portProfiles.length; i++) {
+            var pName = portProfiles[i];
+            if (pName === "off" || pName === "pro-audio") continue;
+            var pObj = cardProfiles[pName];
+            if (pObj && pObj.available === false) continue;
+            if (pName.indexOf("HiFi") === 0) return pName;
+            if (!fallback) fallback = pName;
+        }
+        return fallback;
+    }
+
     Process {
         id: refreshProc
         command: [
@@ -45,7 +96,8 @@ Scope {
             "pactl get-default-sink 2>/dev/null; " +
             "pactl get-default-source 2>/dev/null; " +
             "pactl -f json list sinks 2>/dev/null | tr -d '\\n'; echo ''; " +
-            "pactl -f json list sources 2>/dev/null | tr -d '\\n'; echo ''"
+            "pactl -f json list sources 2>/dev/null | tr -d '\\n'; echo ''; " +
+            "pactl -f json list cards 2>/dev/null | tr -d '\\n'; echo ''"
         ]
         running: true
         stdout: StdioCollector {
@@ -58,16 +110,66 @@ Scope {
 
                 try {
                     var rawSinks = JSON.parse((lines[2] || "[]").trim() || "[]");
-                    var nextSinks = [];
+                    var rawCards = JSON.parse((lines[4] || "[]").trim() || "[]");
+                    var primaryOutputs = [];
+                    var hdmiOutputs = [];
+
                     for (var i = 0; i < rawSinks.length; i++) {
                         var s = rawSinks[i];
-                        nextSinks.push({
-                            name: s.name || "",
-                            description: s.description || s.name || "Unknown Output",
-                            isDefault: s.name === defSink
-                        });
+                        var sName = s.name || "";
+                        var activePort = s.active_port || "";
+                        var portDesc = "";
+                        var ports = s.ports || [];
+                        for (var p = 0; p < ports.length; p++) {
+                            if (ports[p].name === activePort) {
+                                portDesc = ports[p].description || "";
+                                break;
+                            }
+                        }
+                        var isHdmi = activePort.indexOf("HDMI") !== -1 || sName.indexOf("HDMI") !== -1;
+                        var entry = {
+                            name: sName,
+                            description: audioDeviceDaemon._formatOutputLabel(s.description || sName, portDesc),
+                            isDefault: sName === defSink,
+                            cardName: "",
+                            profileName: "",
+                            portHint: ""
+                        };
+                        if (isHdmi) hdmiOutputs.push(entry);
+                        else primaryOutputs.push(entry);
                     }
-                    audioDeviceDaemon.sinks = nextSinks;
+
+                    // Include switchable card output ports (e.g. Speaker <-> Headphones) not in active profile
+                    for (var cIdx = 0; cIdx < rawCards.length; cIdx++) {
+                        var card = rawCards[cIdx];
+                        var cardName = card.name || "";
+                        var activeProfile = card.active_profile || "";
+                        var cardDesc = (card.properties && card.properties["device.description"]) || "";
+                        var cardPorts = card.ports || {};
+                        var cardProfiles = card.profiles || {};
+                        var portKeys = Object.keys(cardPorts);
+                        for (var k = 0; k < portKeys.length; k++) {
+                            var portKey = portKeys[k];
+                            var port = cardPorts[portKey];
+                            if (!port || portKey.indexOf("[Out]") !== 0) continue;
+                            if (port.type === "HDMI") continue;
+                            var pProfiles = port.profiles || [];
+                            if (pProfiles.indexOf(activeProfile) !== -1) continue;
+                            var targetProfile = audioDeviceDaemon._pickProfileForPort(pProfiles, cardProfiles);
+                            if (!targetProfile) continue;
+                            var pDesc = port.description || portKey.replace(/^\[Out\]\s*/, "");
+                            primaryOutputs.push({
+                                name: "",
+                                description: audioDeviceDaemon._formatOutputLabel(cardDesc + " " + pDesc, pDesc),
+                                isDefault: false,
+                                cardName: cardName,
+                                profileName: targetProfile,
+                                portHint: pDesc
+                            });
+                        }
+                    }
+
+                    audioDeviceDaemon.sinks = primaryOutputs.concat(hdmiOutputs);
                 } catch (e) {}
 
                 try {
@@ -96,7 +198,7 @@ Scope {
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: line => {
-                if (line.indexOf("sink") !== -1 || line.indexOf("source") !== -1 || line.indexOf("server") !== -1) {
+                if (line.indexOf("sink") !== -1 || line.indexOf("source") !== -1 || line.indexOf("card") !== -1 || line.indexOf("server") !== -1) {
                     refreshDelayTimer.restart();
                 }
             }

@@ -6,6 +6,9 @@ and prints the active palette JSON to stdout.
 
 import argparse
 import json
+import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +21,35 @@ HOME = Path.home()
 CACHE_DIR = HOME / ".cache" / "quickshell"
 WAL_COLORS = HOME / ".cache" / "wal" / "colors.json"
 WAL_BIN = HOME / ".local" / "bin" / "wal"
+ICONS_DIR = HOME / ".local" / "share" / "icons"
+COLLOID_SRC = ICONS_DIR / "Colloid-Purple-Dark"
+COLLOID_WAL = ICONS_DIR / "Colloid-Wal-Dark"
+COLLOID_ACCENT_RE = re.compile(r"#ba68c8", re.IGNORECASE)
+
+COLLOID_WAL_INDEX = """[Icon Theme]
+Name=Colloid-Wal-Dark
+Comment=Dynamic pywal16 overlay for Colloid-Purple-Dark
+Inherits=Colloid-Purple-Dark,hicolor
+Example=folder
+
+Directories=places/scalable
+ScaledDirectories=places@2x/scalable
+
+[places/scalable]
+Size=64
+Context=Places
+MinSize=32
+MaxSize=512
+Type=Scalable
+
+[places@2x/scalable]
+Scale=2
+Size=64
+Context=Places
+MinSize=32
+MaxSize=512
+Type=Scalable
+"""
 
 TARGETS = {
     "kitty.conf.tpl": [HOME / ".config" / "kitty" / "colors.conf"],
@@ -29,6 +61,7 @@ TARGETS = {
         HOME / ".config" / "gtk-4.0" / "gtk.css",
     ],
     "fastfetch.jsonc.tpl": [HOME / ".config" / "fastfetch" / "config.jsonc"],
+    "swayimg.lua.tpl": [HOME / ".config" / "swayimg" / "colors.lua"],
 }
 
 
@@ -103,6 +136,74 @@ def render_templates(palette: dict[str, str]) -> None:
             dest_path.write_text(content, encoding="utf-8")
 
 
+def sync_icon_theme(accent_hex: str, is_dark: bool) -> None:
+    """Recolor Colloid-Purple-Dark place SVGs into Colloid-Wal-Dark using the active accent."""
+    src_scalable = COLLOID_SRC / "places" / "scalable"
+    if not src_scalable.is_dir():
+        return
+
+    dst_places = COLLOID_WAL / "places"
+    dst_scalable = dst_places / "scalable"
+    dst_scalable.mkdir(parents=True, exist_ok=True)
+
+    index_file = COLLOID_WAL / "index.theme"
+    if not index_file.exists():
+        index_file.write_text(COLLOID_WAL_INDEX, encoding="utf-8")
+
+    scaled_link = COLLOID_WAL / "places@2x"
+    if not scaled_link.exists() and not scaled_link.is_symlink():
+        scaled_link.symlink_to("places")
+
+    for entry in src_scalable.iterdir():
+        target = dst_scalable / entry.name
+        if entry.is_symlink():
+            link_target = os.readlink(entry)
+            if not target.is_symlink():
+                if target.exists():
+                    target.unlink()
+                target.symlink_to(link_target)
+        elif entry.suffix == ".svg":
+            svg = entry.read_text(encoding="utf-8")
+            recolored = COLLOID_ACCENT_RE.sub(accent_hex, svg)
+            if not target.exists() or target.read_text(encoding="utf-8") != recolored:
+                target.write_text(recolored, encoding="utf-8")
+
+    if shutil.which("gtk-update-icon-cache"):
+        subprocess.run(
+            ["gtk-update-icon-cache", "-f", "-q", str(COLLOID_WAL)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+    if shutil.which("gsettings"):
+        # Briefly flip icon-theme so live GTK apps (e.g. Nemo) reload updated SVGs
+        subprocess.run(
+            ["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", "Colloid-Purple-Dark"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        subprocess.run(
+            ["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", "Colloid-Wal-Dark"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        subprocess.run(
+            [
+                "gsettings",
+                "set",
+                "org.gnome.desktop.interface",
+                "color-scheme",
+                "prefer-dark" if is_dark else "prefer-light",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+
 def reload_apps(palette: dict[str, str]) -> None:
     colors_conf = str(TARGETS["kitty.conf.tpl"][0])
     sockets = sorted(Path("/tmp").glob("kitty-rc*"))
@@ -157,6 +258,7 @@ def main() -> int:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     (CACHE_DIR / "palette.json").write_text(json.dumps(palette, indent=2), encoding="utf-8")
     render_templates(palette)
+    sync_icon_theme(palette["primary"], is_dark)
     reload_apps(palette)
     print(json.dumps(palette))
     return 0

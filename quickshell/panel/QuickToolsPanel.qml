@@ -486,7 +486,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             quickToolsPanel.close();
-                            Quickshell.execDetached(["hyprmod"]);
+                            Quickshell.execDetached(["quickshell", "ipc", "call", "settings", "open"]);
                         }
                     }
                 }
