@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Dialogs
 import Quickshell
 import "../daemon/connectivity"
 import "../daemon/theme"
@@ -12,6 +13,23 @@ PanelWindow {
     property bool isOpen: false
     property var screenRef: null
     property real anchorX: 12
+    property string sendTargetMac: ""
+
+    FileDialog {
+        id: sendFileDialog
+        title: "Send File via Bluetooth"
+        onAccepted: {
+            var path = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""));
+            if (btPanel.sendTargetMac && path) {
+                BluetoothDaemon.sendFile(btPanel.sendTargetMac, path);
+            }
+            btPanel.sendTargetMac = "";
+            btPanel.open();
+        }
+        onRejected: {
+            btPanel.sendTargetMac = "";
+        }
+    }
 
     screen: screenRef
     anchors {
@@ -99,6 +117,38 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
+                // Discoverable Toggle
+                Rectangle {
+                    visible: BluetoothDaemon.powered
+                    width: visTxt.implicitWidth + 14
+                    height: 22
+                    radius: 6
+                    color: BluetoothDaemon.discoverable
+                        ? Qt.rgba(ThemeDaemon.accent.r, ThemeDaemon.accent.g, ThemeDaemon.accent.b, 0.22)
+                        : (visMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill)
+                    border.color: BluetoothDaemon.discoverable ? ThemeDaemon.accent : "transparent"
+                    border.width: BluetoothDaemon.discoverable ? 1 : 0
+                    Behavior on color { ColorAnimation { duration: 100 } }
+
+                    Text {
+                        id: visTxt
+                        anchors.centerIn: parent
+                        text: BluetoothDaemon.discoverable ? "Visible" : "Hidden"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                        font.weight: BluetoothDaemon.discoverable ? Font.DemiBold : Font.Normal
+                        color: BluetoothDaemon.discoverable ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                    }
+
+                    MouseArea {
+                        id: visMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: BluetoothDaemon.toggleDiscoverable()
+                    }
+                }
+
                 // Scan / Refresh button
                 Rectangle {
                     visible: BluetoothDaemon.powered
@@ -181,19 +231,321 @@ PanelWindow {
             Rectangle {
                 visible: BluetoothDaemon.errorMessage.length > 0
                 Layout.fillWidth: true
-                Layout.preferredHeight: 28
+                Layout.preferredHeight: errText.implicitHeight + 14
                 radius: 7
                 color: Qt.rgba(ThemeDaemon.accentRed.r, ThemeDaemon.accentRed.g, ThemeDaemon.accentRed.b, 0.16)
 
                 Text {
+                    id: errText
                     anchors.centerIn: parent
                     width: parent.width - 16
                     text: BluetoothDaemon.errorMessage
                     color: ThemeDaemon.accentRed
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 10
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
+                }
+            }
+
+            // Pairing Confirmation / Passkey Card
+            Rectangle {
+                id: pairCard
+                readonly property bool needsInput: BluetoothDaemon.pendingAuthType === "pin" || BluetoothDaemon.pendingAuthType === "passkey"
+                readonly property bool hasCode: BluetoothDaemon.pendingPasskey.length > 0
+
+                visible: BluetoothDaemon.pendingAuthType.length > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: pairCol.implicitHeight + 20
+                radius: 10
+                color: Qt.rgba(ThemeDaemon.accent.r, ThemeDaemon.accent.g, ThemeDaemon.accent.b, 0.14)
+                border.color: Qt.rgba(ThemeDaemon.accent.r, ThemeDaemon.accent.g, ThemeDaemon.accent.b, 0.55)
+                border.width: 1
+
+                onVisibleChanged: {
+                    if (visible && needsInput) {
+                        pinInput.text = "";
+                        pinInput.forceActiveFocus();
+                    }
+                }
+
+                ColumnLayout {
+                    id: pairCol
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 10
+                    }
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: BluetoothDaemon.pendingAuthType === "display"
+                            ? ("Enter this code on " + BluetoothDaemon.pendingName)
+                            : ("Pair with " + BluetoothDaemon.pendingName + "?")
+                        color: ThemeDaemon.textPrimary
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        visible: pairCard.hasCode
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: BluetoothDaemon.pendingPasskey.length === 6
+                            ? (BluetoothDaemon.pendingPasskey.substring(0, 3) + " " + BluetoothDaemon.pendingPasskey.substring(3))
+                            : BluetoothDaemon.pendingPasskey
+                        color: ThemeDaemon.accent
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 20
+                        font.weight: Font.Bold
+                        font.letterSpacing: 2
+                    }
+
+                    Rectangle {
+                        visible: pairCard.needsInput
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 30
+                        radius: 7
+                        color: ThemeDaemon.bgBase
+                        border.color: ThemeDaemon.border
+                        border.width: 1
+
+                        TextInput {
+                            id: pinInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 12
+                            onAccepted: BluetoothDaemon.respondPairing(true, pinInput.text)
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            visible: BluetoothDaemon.pendingAuthType !== "display"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            radius: 7
+                            color: rejectMouse.containsMouse ? Qt.rgba(ThemeDaemon.accentRed.r, ThemeDaemon.accentRed.g, ThemeDaemon.accentRed.b, 0.28) : ThemeDaemon.bgBase
+                            border.color: ThemeDaemon.borderSoft
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Reject"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: ThemeDaemon.accentRed
+                            }
+
+                            MouseArea {
+                                id: rejectMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BluetoothDaemon.respondPairing(false, "")
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            radius: 7
+                            color: acceptMouse.containsMouse ? Qt.lighter(ThemeDaemon.accent, 1.08) : ThemeDaemon.accent
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: BluetoothDaemon.pendingAuthType === "display" ? "OK" : "Pair"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                color: ThemeDaemon.bgBase
+                            }
+
+                            MouseArea {
+                                id: acceptMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BluetoothDaemon.respondPairing(true, pinInput.text)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Incoming File Transfer Card (OBEX)
+            Rectangle {
+                visible: BluetoothDaemon.pendingFileName.length > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: obexCol.implicitHeight + 20
+                radius: 10
+                color: Qt.rgba(ThemeDaemon.accentGreen.r, ThemeDaemon.accentGreen.g, ThemeDaemon.accentGreen.b, 0.14)
+                border.color: Qt.rgba(ThemeDaemon.accentGreen.r, ThemeDaemon.accentGreen.g, ThemeDaemon.accentGreen.b, 0.55)
+                border.width: 1
+
+                ColumnLayout {
+                    id: obexCol
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 10
+                    }
+                    spacing: 6
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Incoming file: " + BluetoothDaemon.pendingFileName
+                        color: ThemeDaemon.textPrimary
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideMiddle
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: BluetoothDaemon.pendingFileSize + "  •  Save to ~/Downloads"
+                        color: ThemeDaemon.textMuted
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            radius: 7
+                            color: obexRejMouse.containsMouse ? Qt.rgba(ThemeDaemon.accentRed.r, ThemeDaemon.accentRed.g, ThemeDaemon.accentRed.b, 0.28) : ThemeDaemon.bgBase
+                            border.color: ThemeDaemon.borderSoft
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Reject"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: ThemeDaemon.accentRed
+                            }
+
+                            MouseArea {
+                                id: obexRejMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BluetoothDaemon.respondFileTransfer(false)
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            radius: 7
+                            color: obexAccMouse.containsMouse ? Qt.lighter(ThemeDaemon.accentGreen, 1.08) : ThemeDaemon.accentGreen
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Save"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                color: ThemeDaemon.bgBase
+                            }
+
+                            MouseArea {
+                                id: obexAccMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: BluetoothDaemon.respondFileTransfer(true)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Active File Transfer Progress Card
+            Rectangle {
+                visible: BluetoothDaemon.transferFileName.length > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: progCol.implicitHeight + 16
+                radius: 10
+                color: ThemeDaemon.bgPill
+                border.color: ThemeDaemon.borderSoft
+                border.width: 1
+
+                ColumnLayout {
+                    id: progCol
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 8
+                    }
+                    spacing: 6
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: (BluetoothDaemon.transferDirection === "send" ? "Sending " : "Receiving ")
+                                + BluetoothDaemon.transferFileName
+                            color: ThemeDaemon.textPrimary
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 10
+                            font.weight: Font.Medium
+                            elide: Text.ElideMiddle
+                        }
+
+                        Text {
+                            text: BluetoothDaemon.transferPercent + "%"
+                            color: ThemeDaemon.accent
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 5
+                        radius: 2.5
+                        color: ThemeDaemon.bgTrack
+
+                        Rectangle {
+                            width: Math.max(4, parent.width * (Math.min(100, Math.max(0, BluetoothDaemon.transferPercent)) / 100.0))
+                            height: parent.height
+                            radius: 2.5
+                            color: BluetoothDaemon.transferDirection === "send" ? ThemeDaemon.accent : ThemeDaemon.accentGreen
+                            Behavior on width { NumberAnimation { duration: 150 } }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: BluetoothDaemon.transferProgressText
+                        color: ThemeDaemon.textMuted
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 9
+                    }
                 }
             }
 
@@ -293,6 +645,7 @@ PanelWindow {
 
                             Text {
                                 text: (devRow.modelData.connected ? "Connected" : (devRow.modelData.paired ? "Paired" : "Available"))
+                                    + (devRow.modelData.battery >= 0 ? (" • " + devRow.modelData.battery + "%") : "")
                                     + " • " + devRow.modelData.mac
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 9
@@ -308,6 +661,38 @@ PanelWindow {
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
                             color: ThemeDaemon.accent
+                        }
+
+                        Rectangle {
+                            visible: devRow.modelData.paired && !devRow.isBusy
+                            width: 44
+                            height: 24
+                            radius: 6
+                            z: 2
+                            color: sendMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.bgBase
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Send"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                color: sendMouse.containsMouse ? ThemeDaemon.bgBase : ThemeDaemon.textSecondary
+                            }
+
+                            MouseArea {
+                                id: sendMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mouse => {
+                                    mouse.accepted = true;
+                                    btPanel.sendTargetMac = devRow.modelData.mac;
+                                    btPanel.close();
+                                    sendFileDialog.open();
+                                }
+                            }
                         }
 
                         Rectangle {
