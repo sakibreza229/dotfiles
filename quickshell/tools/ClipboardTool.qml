@@ -14,6 +14,92 @@ Scope {
     property string searchQuery: ""
     property int selectedIndex: 0
 
+    property bool _pendingRead: false
+    readonly property string _b64Alphabet: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+    function utf8ToB64(str) {
+        if (!str) return "";
+        var encoded = encodeURIComponent(str);
+        var bytes = [];
+        for (var i = 0; i < encoded.length; i++) {
+            var ch = encoded.charAt(i);
+            if (ch === "%") {
+                bytes.push(parseInt(encoded.substr(i + 1, 2), 16));
+                i += 2;
+            } else {
+                bytes.push(ch.charCodeAt(0));
+            }
+        }
+        var out = "";
+        var alpha = _b64Alphabet;
+        for (var j = 0; j < bytes.length; j += 3) {
+            var b0 = bytes[j];
+            var hasB1 = (j + 1) < bytes.length;
+            var hasB2 = (j + 2) < bytes.length;
+            var b1 = hasB1 ? bytes[j + 1] : 0;
+            var b2 = hasB2 ? bytes[j + 2] : 0;
+            var triplet = (b0 << 16) | (b1 << 8) | b2;
+            out += alpha.charAt((triplet >> 18) & 0x3f);
+            out += alpha.charAt((triplet >> 12) & 0x3f);
+            out += hasB1 ? alpha.charAt((triplet >> 6) & 0x3f) : "=";
+            out += hasB2 ? alpha.charAt(triplet & 0x3f) : "=";
+        }
+        return out;
+    }
+
+    function b64ToUtf8(b64) {
+        if (!b64) return "";
+        var clean = b64.replace(/[^A-Za-z0-9+/=]/g, "");
+        var alpha = _b64Alphabet;
+        var bytes = [];
+        for (var i = 0; i < clean.length; i += 4) {
+            var c0 = alpha.indexOf(clean.charAt(i));
+            var c1 = alpha.indexOf(clean.charAt(i + 1));
+            var ch2 = clean.charAt(i + 2);
+            var ch3 = clean.charAt(i + 3);
+            var c2 = (ch2 === "=" || ch2 === "") ? -1 : alpha.indexOf(ch2);
+            var c3 = (ch3 === "=" || ch3 === "") ? -1 : alpha.indexOf(ch3);
+            if (c0 < 0 || c1 < 0) break;
+            var triplet = (c0 << 18) | (c1 << 12) | ((c2 >= 0 ? c2 : 0) << 6) | (c3 >= 0 ? c3 : 0);
+            bytes.push((triplet >> 16) & 0xff);
+            if (c2 >= 0) bytes.push((triplet >> 8) & 0xff);
+            if (c3 >= 0) bytes.push(triplet & 0xff);
+        }
+        var pct = "";
+        var raw = "";
+        for (var j = 0; j < bytes.length; j++) {
+            var b = bytes[j];
+            pct += "%" + (b < 16 ? "0" : "") + b.toString(16);
+            raw += String.fromCharCode(b);
+        }
+        try {
+            return decodeURIComponent(pct);
+        } catch (e) {
+            return raw;
+        }
+    }
+
+    function normalizeUriList(raw) {
+        if (!raw) return "";
+        var lines = raw.split(/\r?\n/);
+        var paths = [];
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (line.length === 0 || line.charAt(0) === "#") continue;
+            if (line.indexOf("file://") === 0) {
+                var pathPart = line.substring(7);
+                try {
+                    paths.push(decodeURIComponent(pathPart));
+                } catch (e) {
+                    paths.push(pathPart);
+                }
+            } else {
+                paths.push(line);
+            }
+        }
+        return paths.join("\n");
+    }
+
     function imageFileUrl(item) {
         if (!item || !item.value) return "";
         if (item.type === "image") return "file://" + item.value;
@@ -76,10 +162,10 @@ Scope {
 
     function saveHistory() {
         var json = JSON.stringify(history);
-        var b64 = Qt.btoa(unescape(encodeURIComponent(json)));
+        var b64 = utf8ToB64(json);
         Quickshell.execDetached([
             "sh", "-c",
-            "mkdir -p ~/.cache/quickshell && printf '%s' '" + b64 + "' | base64 -d > ~/.cache/quickshell/clipboard_history.json"
+            "mkdir -p ~/.cache/quickshell && tmp=$(mktemp ~/.cache/quickshell/clipboard_history.json.XXXXXX) && printf '%s' '" + b64 + "' | base64 -d > \"$tmp\" && mv -f \"$tmp\" ~/.cache/quickshell/clipboard_history.json"
         ]);
     }
 
@@ -108,13 +194,13 @@ Scope {
         if (!item) return;
         if (item.type === "image") {
             var escaped = item.value.replace(/'/g, "'\\''");
-            var mime = item.value.endsWith(".jpg") ? "image/jpeg" : "image/png";
+            var mime = item.value.endsWith(".jpg") ? "image/jpeg" : (item.value.endsWith(".webp") ? "image/webp" : "image/png");
             Quickshell.execDetached([
                 "sh", "-c",
                 "[ -f '" + escaped + "' ] && wl-copy --type " + mime + " < '" + escaped + "'"
             ]);
         } else {
-            var b64 = Qt.btoa(unescape(encodeURIComponent(item.value)));
+            var b64 = utf8ToB64(item.value);
             Quickshell.execDetached([
                 "sh", "-c",
                 "printf '%s' '" + b64 + "' | base64 -d | wl-copy"
@@ -166,11 +252,14 @@ Scope {
                         clipboardTool.history = normalized;
                     }
                 } catch(e) {}
+                if (!readClipProc.running) {
+                    readClipProc.running = true;
+                }
             }
         }
     }
 
-    // Read current clipboard (supports images & text)
+    // Read current clipboard (supports images, text, and file URIs)
     Process {
         id: readClipProc
         command: [
@@ -189,12 +278,18 @@ Scope {
             "  else " +
             "    rm -f \"$tmp\"; " +
             "  fi; " +
+            "elif echo \"$types\" | grep -qE '^(text/plain(;charset=utf-8)?|UTF8_STRING|TEXT|STRING)$'; then " +
+            "  b64=$(wl-paste --no-newline 2>/dev/null | base64 -w0); " +
+            "  [ -n \"$b64\" ] && printf 'TXT|%s\\n' \"$b64\"; " +
+            "elif echo \"$types\" | grep -qE '^text/uri-list$'; then " +
+            "  b64=$(wl-paste --type text/uri-list --no-newline 2>/dev/null | base64 -w0); " +
+            "  [ -n \"$b64\" ] && printf 'URI|%s\\n' \"$b64\"; " +
             "else " +
             "  b64=$(wl-paste --no-newline 2>/dev/null | base64 -w0); " +
             "  [ -n \"$b64\" ] && printf 'TXT|%s\\n' \"$b64\"; " +
             "fi"
         ]
-        running: true
+        running: false
         stdout: StdioCollector {
             onStreamFinished: {
                 var out = text.trim();
@@ -203,15 +298,34 @@ Scope {
                     if (parts.length >= 3) {
                         clipboardTool.addEntry({ type: "image", value: parts[1], hash: parts[2] });
                     }
-                } else if (out.startsWith("TXT|")) {
+                } else if (out.startsWith("TXT|") || out.startsWith("URI|")) {
+                    var isUri = out.startsWith("URI|");
                     var b64 = out.substring(4);
-                    try {
-                        var decoded = decodeURIComponent(escape(Qt.atob(b64)));
-                        if (decoded.length > 0) {
-                            clipboardTool.addEntry({ type: "text", value: decoded });
-                        }
-                    } catch(e) {}
+                    var decoded = clipboardTool.b64ToUtf8(b64);
+                    if (isUri) {
+                        decoded = clipboardTool.normalizeUriList(decoded);
+                    }
+                    if (decoded.length > 0) {
+                        clipboardTool.addEntry({ type: "text", value: decoded });
+                    }
                 }
+            }
+        }
+        onExited: {
+            if (clipboardTool._pendingRead) {
+                clipboardTool._pendingRead = false;
+                readClipProc.running = true;
+            }
+        }
+    }
+
+    Timer {
+        id: watcherRestartTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            if (!clipWatcher.running) {
+                clipWatcher.running = true;
             }
         }
     }
@@ -226,9 +340,12 @@ Scope {
             onRead: line => {
                 if (!readClipProc.running) {
                     readClipProc.running = true;
+                } else {
+                    clipboardTool._pendingRead = true;
                 }
             }
         }
+        onExited: watcherRestartTimer.restart()
     }
 
     PanelWindow {
@@ -482,7 +599,7 @@ Scope {
                             // Image label or Text preview
                             Text {
                                 Layout.fillWidth: true
-                                text: clipItem.isImage
+                                text: clipItem.modelData.type === "image"
                                     ? clipboardTool.imageLabel(clipItem.modelData)
                                     : (clipItem.modelData.value || "").replace(/\s+/g, " ").trim()
                                 color: clipItem.isSelected ? ThemeDaemon.accentTertiary : ThemeDaemon.textPrimary

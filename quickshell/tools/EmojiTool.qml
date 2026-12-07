@@ -319,7 +319,7 @@ Scope {
     function copyValue(val) {
         if (!val) return;
         lastCopied = val;
-        var b64 = Qt.btoa(unescape(encodeURIComponent(val)));
+        var b64 = ClipboardTool.utf8ToB64(val);
         Quickshell.execDetached([
             "sh", "-c",
             "printf '%s' '" + b64 + "' | base64 -d | wl-copy"

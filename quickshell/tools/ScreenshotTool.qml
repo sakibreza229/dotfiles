@@ -110,14 +110,14 @@ Scope {
 
     function copyText(txt) {
         if (!txt || txt.length === 0) return;
-        var b64 = Qt.btoa(unescape(encodeURIComponent(txt)));
+        var b64 = ClipboardTool.utf8ToB64(txt);
         Quickshell.execDetached(["sh", "-c", "printf '%s' '" + b64 + "' | base64 -d | wl-copy"]);
         ClipboardTool.addEntry({ type: "text", value: txt });
     }
 
     function exportText(txt, ext) {
         if (!txt || txt.length === 0) return;
-        var b64 = Qt.btoa(unescape(encodeURIComponent(txt)));
+        var b64 = ClipboardTool.utf8ToB64(txt);
         var safeExt = (ext === "md") ? "md" : "txt";
         var cmd =
             "mkdir -p \"$HOME/Documents\" && " +
@@ -259,12 +259,12 @@ Scope {
                 } else if (trimmed.startsWith("COLOR|")) {
                     ClipboardTool.addEntry({ type: "text", value: trimmed.substring(6) });
                 } else if (trimmed.startsWith("TEXTB64|")) {
-                    try {
-                        var decoded = decodeURIComponent(escape(Qt.atob(trimmed.substring(8))));
+                    var decoded = ClipboardTool.b64ToUtf8(trimmed.substring(8));
+                    if (decoded.length > 0) {
                         screenshotTool.ocrText = decoded;
                         screenshotTool.ocrOpen = true;
                         ClipboardTool.addEntry({ type: "text", value: decoded });
-                    } catch (e) {}
+                    }
                 }
             }
         }
