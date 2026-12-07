@@ -3,25 +3,25 @@
 add_newline = true
 
 format = '''
-[┌──\(](bold #9729EE)$username[@](bold #9729EE)$hostname[\)-\[](bold #9729EE)$directory[\]](bold #9729EE) $git_branch$git_status$package$python$nodejs$rust$golang$lua$c$java$php$ruby$fill$cmd_duration
-[└─](bold #9729EE)$character'''
+[┌──\(](bold #9B6498)$username[@](bold #9B6498)$hostname[\)-\[](bold #9B6498)$directory[\]](bold #9B6498) $git_branch$git_status$package$python$nodejs$rust$golang$lua$c$java$php$ruby$fill$cmd_duration
+[└─](bold #9B6498)$character'''
 
 [fill]
 symbol = " "
 
 [username]
 show_always = true
-style_user = "bold #AF3DE3"
-style_root = "bold #e46ba3"
+style_user = "bold #BA5BB2"
+style_root = "bold #e67298"
 format = "[$user]($style)"
 
 [hostname]
 ssh_only = false
-style = "bold #AF3DE3"
+style = "bold #BA5BB2"
 format = "[$hostname]($style)"
 
 [directory]
-style = "bold #c1c0c0"
+style = "bold #c2c2c6"
 truncation_length = 0
 truncate_to_repo = false
 read_only = " 󰌾"
@@ -29,11 +29,11 @@ format = "[󰉋 $path]($style)[$read_only]($read_only_style)"
 
 [git_branch]
 symbol = " "
-style = "bold #701CDA"
+style = "bold #724E89"
 format = "[$symbol$branch]($style) "
 
 [git_status]
-style = "bold #e46ba3"
+style = "bold #e67298"
 conflicted = "󰞇 "
 ahead = "⇡${count} "
 behind = "⇣${count} "
@@ -48,60 +48,60 @@ format = "([$all_status$ahead_behind]($style))"
 
 [package]
 symbol = "󰏗 "
-style = "bold #6621AC"
+style = "bold #6D3686"
 format = "[${symbol}Pkg $version]($style) "
 
 [python]
 symbol = " "
-style = "bold #6621AC"
+style = "bold #6D3686"
 format = "[${symbol}Python $version( \\($virtualenv\\))]($style) "
 
 [nodejs]
 symbol = " "
-style = "bold #4C128D"
+style = "bold #B3857A"
 format = "[${symbol}Node $version]($style) "
 
 [rust]
 symbol = " "
-style = "bold #6621AC"
+style = "bold #6D3686"
 format = "[${symbol}Rust $version]($style) "
 
 [golang]
 symbol = " "
-style = "bold #701CDA"
+style = "bold #724E89"
 format = "[${symbol}Go $version]($style) "
 
 [lua]
 symbol = " "
-style = "bold #AF3DE3"
+style = "bold #BA5BB2"
 format = "[${symbol}Lua $version]($style) "
 
 [c]
 symbol = " "
-style = "bold #AF3DE3"
+style = "bold #BA5BB2"
 format = "[${symbol}C $version]($style) "
 
 [java]
 symbol = " "
-style = "bold #e46ba3"
+style = "bold #e67298"
 format = "[${symbol}Java $version]($style) "
 
 [php]
 symbol = " "
-style = "bold #9729EE"
+style = "bold #9B6498"
 format = "[${symbol}PHP $version]($style) "
 
 [ruby]
 symbol = " "
-style = "bold #e46ba3"
+style = "bold #e67298"
 format = "[${symbol}Ruby $version]($style) "
 
 [cmd_duration]
 min_time = 0
 show_milliseconds = true
-style = "dimmed #665353"
+style = "dimmed #5e5c70"
 format = "[󱎫 $duration]($style)"
 
 [character]
-success_symbol = '[\$](bold #AF3DE3) '
-error_symbol = '[\$](bold #e46ba3) '
+success_symbol = '[\$](bold #BA5BB2) '
+error_symbol = '[\$](bold #e67298) '

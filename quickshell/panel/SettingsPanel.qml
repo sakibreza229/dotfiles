@@ -30,7 +30,7 @@ PanelWindow {
         { id: "workspace",    name: "Workspace Switcher", desc: "Indicator type, size, count & colors", ready: true },
         { id: "datetime",     name: "Date & Time",        desc: "Format, seconds & calendar options",   ready: false },
         { id: "media",        name: "Media Player",       desc: "Marquee speed, art & hover controls",  ready: false },
-        { id: "quicktools",   name: "Quick Tools & Apps", desc: "Dock layout & pinned shortcuts",       ready: false },
+        { id: "quickapps",    name: "Quick Apps",         desc: "Dock layout & pinned apps",            ready: false },
         { id: "tray",         name: "System Tray",        desc: "Tray drawer & icon sizing",            ready: false },
         { id: "performance",  name: "Performance",        desc: "Metrics, polling & panel sections",    ready: false },
         { id: "notifications",name: "Notifications",      desc: "Popup duration, DND & quick toggles",  ready: false }

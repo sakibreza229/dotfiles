@@ -30,3 +30,13 @@ swayimg.gallery.border_size = 3
 swayimg.gallery.border_color = theme.primary
 swayimg.gallery.selected_color = theme.surface_high
 swayimg.gallery.unselected_color = theme.surface
+
+-- Navigation keybindings (viewer & slideshow)
+for _, mode in ipairs({ swayimg.viewer, swayimg.slideshow }) do
+  mode.on_key({ "Right", "n" }, function()
+    mode.open("next")
+  end)
+  mode.on_key({ "Left", "p" }, function()
+    mode.open("prev")
+  end)
+end

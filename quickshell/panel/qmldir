@@ -13,6 +13,5 @@ PerformancePanel 1.0 PerformancePanel.qml
 PowerPanel 1.0 PowerPanel.qml
 PowerProfilePanel 1.0 PowerProfilePanel.qml
 QuickAppsPanel 1.0 QuickAppsPanel.qml
-QuickToolsPanel 1.0 QuickToolsPanel.qml
 SettingsPanel 1.0 SettingsPanel.qml
 WifiPanel 1.0 WifiPanel.qml

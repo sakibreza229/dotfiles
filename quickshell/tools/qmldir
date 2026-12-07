@@ -2,4 +2,3 @@ singleton ClipboardTool 1.0 ClipboardTool.qml
 singleton ScreenshotTool 1.0 ScreenshotTool.qml
 singleton EmojiTool 1.0 EmojiTool.qml
 singleton ColorPickerTool 1.0 ColorPickerTool.qml
-singleton TimerTool 1.0 TimerTool.qml

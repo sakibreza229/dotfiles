@@ -10,6 +10,13 @@ Scope {
     property var sources: []
     property string defaultSink: ""
     property string defaultSource: ""
+    readonly property string _autoMuteScript: Qt.resolvedUrl("disable-automute.py").toString().replace(/^file:\/\//, "")
+
+    function disableAutoMute() {
+        if (!autoMuteProc.running) {
+            autoMuteProc.running = true;
+        }
+    }
 
     function refresh() {
         if (!refreshProc.running) {
@@ -46,6 +53,7 @@ Scope {
                 "            subprocess.run(['pactl', 'set-default-sink', name], check=False)\n" +
                 "            sys.exit(0)\n";
             Quickshell.execDetached(["python3", "-c", py, item.cardName, item.profileName, item.portHint || ""]);
+            disableAutoMute();
             refreshDelayTimer.restart();
         }
     }
@@ -192,12 +200,21 @@ Scope {
     }
 
     Process {
+        id: autoMuteProc
+        command: ["python3", audioDeviceDaemon._autoMuteScript]
+        running: true
+    }
+
+    Process {
         id: deviceWatcher
         command: ["pactl", "subscribe"]
         running: true
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: line => {
+                if (line.indexOf("card") !== -1) {
+                    audioDeviceDaemon.disableAutoMute();
+                }
                 if (line.indexOf("sink") !== -1 || line.indexOf("source") !== -1 || line.indexOf("card") !== -1 || line.indexOf("server") !== -1) {
                     refreshDelayTimer.restart();
                 }
