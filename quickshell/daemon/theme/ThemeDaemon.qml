@@ -41,17 +41,6 @@ Scope {
     property string activePreset: "wallpaper"
     property bool _presetLoaded: false
     property bool isDark: true
-    property bool nightLightActive: false
-
-    Process {
-        id: nightProc
-        command: ["hyprsunset", "-t", "4000"]
-        running: themeDaemon.nightLightActive
-    }
-
-    function toggleNightLight() {
-        nightLightActive = !nightLightActive;
-    }
 
     function toggleDarkMode() {
         isDark = !isDark;

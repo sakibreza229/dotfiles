@@ -555,7 +555,7 @@ Scope {
                 // Material 3 Sliders (Brightness + Volume)
                 NotifSliders {}
 
-                // Wi-Fi, Bluetooth, DND & Night Light Cards
+                // Wi-Fi, Bluetooth, DND & Dark Mode Cards
                 NotifQuickCards {
                     dnd: notifRoot.dnd
                     onToggleDnd: notifRoot.dnd = !notifRoot.dnd

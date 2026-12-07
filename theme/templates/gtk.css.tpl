@@ -18,8 +18,6 @@
 @define-color theme_selected_bg_color alpha({{primary}}, 0.22);
 @define-color theme_selected_fg_color {{primary}};
 
-@import 'colors.css';
-
 /* Nemo window & sidebar theme sync */
 .nemo-window .sidebar,
 .nemo-window placessidebar {

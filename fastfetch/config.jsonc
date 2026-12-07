@@ -8,17 +8,17 @@
       "right": 3
     },
     "color": {
-      "1": "#BA5BB2",
-      "2": "#9B6498"
+      "1": "#F9D42F",
+      "2": "#F6A73B"
     }
   },
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "#BA5BB2",
-      "title": "#9B6498",
-      "output": "#c2c2c6",
-      "separator": "#5e5c70"
+      "keys": "#F9D42F",
+      "title": "#F6A73B",
+      "output": "#c3c5c9",
+      "separator": "#606676"
     }
   },
   "modules": [

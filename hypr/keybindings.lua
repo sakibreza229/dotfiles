@@ -7,7 +7,7 @@ return function(opts)
     -- Core apps & window actions
     hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
     hl.bind(mainMod .. " + C", hl.dsp.window.close())
-    hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+    hl.bind(mainMod .. " + M", hl.dsp.exit())
     hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
     hl.bind(mainMod .. " + V",         hl.dsp.exec_cmd("quickshell ipc call clipboard toggle"))
     hl.bind(mainMod .. " + period",    hl.dsp.exec_cmd("quickshell ipc call emoji toggle"))

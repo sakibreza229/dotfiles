@@ -217,14 +217,14 @@ Rectangle {
             }
         }
 
-        // Night Light Pill
+        // Dark Mode Pill
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 20
-            color: ThemeDaemon.nightLightActive
-                ? (nightCardMouse.containsMouse ? Qt.lighter(ThemeDaemon.accent, 1.08) : ThemeDaemon.accent)
-                : (nightCardMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgHoverSoft)
+            color: ThemeDaemon.isDark
+                ? (darkCardMouse.containsMouse ? Qt.lighter(ThemeDaemon.accent, 1.08) : ThemeDaemon.accent)
+                : (darkCardMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgHoverSoft)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -237,8 +237,8 @@ Rectangle {
                 spacing: 10
 
                 VectorIcon {
-                    name: "sun"
-                    color: ThemeDaemon.nightLightActive ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                    name: ThemeDaemon.isDark ? "moon" : "sun"
+                    color: ThemeDaemon.isDark ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
                     size: 18
                 }
 
@@ -247,30 +247,30 @@ Rectangle {
                     spacing: 1
 
                     Text {
-                        text: "Night Light"
+                        text: "Dark Mode"
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 12
                         font.weight: Font.Bold
-                        color: ThemeDaemon.nightLightActive ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
+                        color: ThemeDaemon.isDark ? ThemeDaemon.bgBase : ThemeDaemon.textPrimary
                     }
 
                     Text {
                         Layout.fillWidth: true
-                        text: ThemeDaemon.nightLightActive ? "On" : "Off"
+                        text: ThemeDaemon.isDark ? "On" : "Off"
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 10
                         elide: Text.ElideRight
-                        color: ThemeDaemon.nightLightActive ? Qt.rgba(ThemeDaemon.bgBase.r, ThemeDaemon.bgBase.g, ThemeDaemon.bgBase.b, 0.8) : ThemeDaemon.textMuted
+                        color: ThemeDaemon.isDark ? Qt.rgba(ThemeDaemon.bgBase.r, ThemeDaemon.bgBase.g, ThemeDaemon.bgBase.b, 0.8) : ThemeDaemon.textMuted
                     }
                 }
             }
 
             MouseArea {
-                id: nightCardMouse
+                id: darkCardMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: ThemeDaemon.toggleNightLight()
+                onClicked: ThemeDaemon.toggleDarkMode()
             }
         }
     }

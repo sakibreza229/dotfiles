@@ -33,8 +33,6 @@ Scope {
         var cmd = "mkdir -p ~/.cache/quickshell && printf '%s' '" + escaped + "' > ~/.cache/quickshell/current_wallpaper; " +
             "if command -v swww >/dev/null 2>&1 && pgrep -x swww-daemon >/dev/null 2>&1; then " +
             "  swww img '" + escaped + "' --transition-type grow --transition-pos center --transition-duration 1.2 --transition-fps 60; " +
-            "elif command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then " +
-            "  plasma-apply-wallpaperimage '" + escaped + "'; " +
             "elif command -v swaybg >/dev/null 2>&1; then " +
             "  pkill -x swaybg || true; swaybg -i '" + escaped + "' -m fill & " +
             "fi";

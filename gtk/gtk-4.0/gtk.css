@@ -1,54 +1,52 @@
-@define-color accent_color #BA5BB2;
-@define-color accent_fg_color #0e0c1e;
-@define-color accent_bg_color #BA5BB2;
-@define-color window_bg_color #0e0c1e;
-@define-color window_fg_color #c2c2c6;
-@define-color headerbar_bg_color #0e0c1e;
-@define-color headerbar_fg_color #c2c2c6;
-@define-color popover_bg_color #5e5c70;
-@define-color popover_fg_color #c2c2c6;
-@define-color view_bg_color #0e0c1e;
-@define-color view_fg_color #c2c2c6;
-@define-color card_bg_color #0e0c1e;
-@define-color card_fg_color #c2c2c6;
-@define-color sidebar_bg_color #0e0c1e;
-@define-color sidebar_fg_color #c2c2c6;
-@define-color sidebar_border_color #5e5c70;
-@define-color sidebar_backdrop_color #0e0c1e;
-@define-color theme_selected_bg_color alpha(#BA5BB2, 0.22);
-@define-color theme_selected_fg_color #BA5BB2;
-
-@import 'colors.css';
+@define-color accent_color #F9D42F;
+@define-color accent_fg_color #111829;
+@define-color accent_bg_color #F9D42F;
+@define-color window_bg_color #111829;
+@define-color window_fg_color #c3c5c9;
+@define-color headerbar_bg_color #111829;
+@define-color headerbar_fg_color #c3c5c9;
+@define-color popover_bg_color #606676;
+@define-color popover_fg_color #c3c5c9;
+@define-color view_bg_color #111829;
+@define-color view_fg_color #c3c5c9;
+@define-color card_bg_color #111829;
+@define-color card_fg_color #c3c5c9;
+@define-color sidebar_bg_color #111829;
+@define-color sidebar_fg_color #c3c5c9;
+@define-color sidebar_border_color #606676;
+@define-color sidebar_backdrop_color #111829;
+@define-color theme_selected_bg_color alpha(#F9D42F, 0.22);
+@define-color theme_selected_fg_color #F9D42F;
 
 /* Nemo window & sidebar theme sync */
 .nemo-window .sidebar,
 .nemo-window placessidebar {
-    background-color: #0e0c1e;
-    color: #c2c2c6;
+    background-color: #111829;
+    color: #c3c5c9;
 }
 
 .nemo-window .view,
 .nemo-window iconview,
 .nemo-window treeview.view {
-    background-color: #0e0c1e;
-    color: #c2c2c6;
+    background-color: #111829;
+    color: #c3c5c9;
 }
 
 .nemo-window .view:selected,
 .nemo-window placessidebar row:selected {
-    background-color: alpha(#BA5BB2, 0.22);
-    color: #BA5BB2;
+    background-color: alpha(#F9D42F, 0.22);
+    color: #F9D42F;
 }
 
 .nemo-window toolbar.primary-toolbar,
 .nemo-window headerbar {
-    background-color: #0e0c1e;
-    color: #c2c2c6;
-    border-bottom: 1px solid #5e5c70;
+    background-color: #111829;
+    color: #c3c5c9;
+    border-bottom: 1px solid #606676;
 }
 
 .nemo-window statusbar {
-    background-color: #0e0c1e;
-    color: #c2c2c6;
-    border-top: 1px solid #5e5c70;
+    background-color: #111829;
+    color: #c3c5c9;
+    border-top: 1px solid #606676;
 }

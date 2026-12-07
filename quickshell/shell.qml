@@ -25,10 +25,9 @@ ShellRoot {
     ShotOverlay {}
     ShotTextPanel {}
 
-    // Ensure ThemeDaemon, ClipboardTool, and ColorPickerTool initialize on startup
+    // Ensure ThemeDaemon and ClipboardTool initialize on startup
     readonly property color _themeAccent: ThemeDaemon.accent
     readonly property int _clipboardInit: ClipboardTool.history.length
-    readonly property bool _colorPickerInit: ColorPickerTool.isOpen
 
     IpcHandler {
         target: "launcher"
@@ -88,8 +87,6 @@ ShellRoot {
                 themePicker.open();
             } else if (commandId === "darkmode") {
                 ThemeDaemon.toggleDarkMode();
-            } else if (commandId === "nightlight") {
-                ThemeDaemon.toggleNightLight();
             } else if (commandId === "clipboard") {
                 ClipboardTool.open();
             } else if (commandId === "screenshot") {

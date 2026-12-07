@@ -7,7 +7,6 @@ ConnectivityWidget 1.0 ConnectivityWidget.qml
 DashboardButton 1.0 DashboardButton.qml
 DateWidget 1.0 DateWidget.qml
 MediaWidget 1.0 MediaWidget.qml
-NightLightButton 1.0 NightLightButton.qml
 NotificationButton 1.0 NotificationButton.qml
 PerformanceWidget 1.0 PerformanceWidget.qml
 PowerButton 1.0 PowerButton.qml

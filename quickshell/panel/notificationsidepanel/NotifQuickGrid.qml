@@ -36,7 +36,7 @@ Rectangle {
                 { id: "dnd",     label: "Silence", icon: gridRoot.dnd ? "bell-off" : "bell",           active: gridRoot.dnd },
                 { id: "awake",   label: "Awake",   icon: "coffee",                                      active: gridRoot.awakeActive },
                 { id: "dark",    label: "Dark",    icon: "moon",                                        active: ThemeDaemon.isDark },
-                { id: "night",   label: "Night",   icon: "sun",                                         active: ThemeDaemon.nightLightActive },
+                { id: "dummy3",  label: "Dummy",   icon: "sun",                                         active: false },
                 { id: "mic",     label: "Mic",     icon: MicDaemon.muted ? "mic-off" : "mic",           active: !MicDaemon.muted },
                 { id: "theme",   label: "Theme",   icon: "balance",                                     active: false },
                 { id: "capture", label: "Capture", icon: "screenshot",                                  active: false },
@@ -81,7 +81,6 @@ Rectangle {
                             if (id === "dnd") gridRoot.toggleDnd();
                             else if (id === "awake") gridRoot.toggleAwake();
                             else if (id === "dark") ThemeDaemon.toggleDarkMode();
-                            else if (id === "night") ThemeDaemon.toggleNightLight();
                             else if (id === "mic") MicDaemon.toggleMute();
                             else if (id === "theme") { gridRoot.closePanel(); Quickshell.execDetached(["quickshell", "ipc", "call", "theme", "toggle"]); }
                             else if (id === "capture") { gridRoot.closePanel(); ScreenshotTool.captureRegion(); }

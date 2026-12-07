@@ -11,7 +11,7 @@ Rectangle {
     property var screenRef: null
     property real panelAnchorX: 12
 
-    property var pinnedAppIds: ["kitty", "firefox", "code-oss", "org.kde.dolphin", "spotify"]
+    property var pinnedAppIds: ["kitty", "firefox", "code-oss", "nemo", "spotify"]
 
     function saveAppsState() {
         var payload = JSON.stringify({ pinnedAppIds: pinnedAppIds });
