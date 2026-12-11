@@ -138,11 +138,12 @@ def _pick_distinct(
     return None
 
 
-def palette_from_wallpaper(wallpaper_path: str, is_dark: bool) -> dict[str, str] | None:
+def palette_from_wallpaper(wallpaper_path: str, is_dark: bool, save_last: bool = True) -> dict[str, str] | None:
     if wallpaper_path and Path(wallpaper_path).is_file():
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        LAST_WALLPAPER_FILE.write_text(wallpaper_path, encoding="utf-8")
-    elif LAST_WALLPAPER_FILE.exists():
+        if save_last:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            LAST_WALLPAPER_FILE.write_text(wallpaper_path, encoding="utf-8")
+    elif save_last and LAST_WALLPAPER_FILE.exists():
         wallpaper_path = LAST_WALLPAPER_FILE.read_text(encoding="utf-8").strip()
 
     if not wallpaper_path or not Path(wallpaper_path).is_file():
@@ -362,14 +363,64 @@ def reload_apps(palette: dict[str, str]) -> None:
     subprocess.run(["hyprctl", "eval", hypr_lua], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
+def preview_directory(dir_path: str, is_dark: bool) -> dict[str, list[str]]:
+    """Extract and cache compact swatch arrays for all wallpapers in dir_path."""
+    exts = {".png", ".jpg", ".jpeg", ".webp"}
+    cache_file = CACHE_DIR / "wallpaper_palettes.json"
+    cached: dict[str, dict] = {}
+    if cache_file.exists():
+        try:
+            raw = json.loads(cache_file.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                cached = raw
+        except (OSError, json.JSONDecodeError):
+            cached = {}
+
+    root = Path(dir_path)
+    out: dict[str, list[str]] = {}
+    updated = False
+
+    if root.is_dir():
+        for p in sorted(root.rglob("*")):
+            if not p.is_file() or p.suffix.lower() not in exts:
+                continue
+            key = str(p)
+            try:
+                mtime = p.stat().st_mtime
+            except OSError:
+                continue
+            entry = cached.get(key)
+            if isinstance(entry, dict) and entry.get("mtime") == mtime and entry.get("dark") == is_dark and isinstance(entry.get("swatches"), list):
+                out[key] = entry["swatches"]
+                continue
+            pal = palette_from_wallpaper(key, is_dark, save_last=False)
+            if pal:
+                swatches = [pal["bg"], pal["primary"], pal["secondary"], pal["tertiary"], pal["peach"], pal["green"]]
+                out[key] = swatches
+                cached[key] = {"mtime": mtime, "dark": is_dark, "swatches": swatches}
+                updated = True
+
+    if updated:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps(cached), encoding="utf-8")
+
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Apply and sync dotfiles color theme.")
     parser.add_argument("--preset", default="", help="Preset id or 'wallpaper'")
     parser.add_argument("--wallpaper", default="", help="Wallpaper image path for dynamic palette")
     parser.add_argument("--light", action="store_true", help="Use light mode for wallpaper extraction")
+    parser.add_argument("--preview-dir", default="", help="Print cached swatch palettes JSON for all wallpapers in dir")
     args = parser.parse_args()
 
     is_dark = not args.light
+
+    if args.preview_dir:
+        print(json.dumps(preview_directory(args.preview_dir, is_dark)))
+        return 0
+
     palettes = json.loads(PALETTES_FILE.read_text(encoding="utf-8"))
 
     preset = args.preset

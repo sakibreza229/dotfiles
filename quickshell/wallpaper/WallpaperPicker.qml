@@ -28,13 +28,6 @@ PanelWindow {
         : 0
     readonly property string selectedPath: wallpapers.length > 0 ? wallpapers[selectedIndex] : ""
 
-    function fileBaseName(path) {
-        if (!path) return "";
-        var name = path.split("/").pop();
-        var dot = name.lastIndexOf(".");
-        return dot > 0 ? name.substring(0, dot) : name;
-    }
-
     // Slow, soft glide
     Behavior on viewPos {
         enabled: !picker.dragging
@@ -365,77 +358,6 @@ PanelWindow {
                     onTranslationChanged: {
                         if (active)
                             picker.viewPos = startPos - translation.x / pxPerItem;
-                    }
-                }
-            }
-
-            // ─── Bottom Caption Row (filename • On the desktop • index/total) ─
-            RowLayout {
-                id: captionRow
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 10
-                visible: picker.wallpapers.length > 0
-
-                readonly property bool isOnDesktop: picker.selectedPath === picker.currentWallpaper && picker.selectedPath.length > 0
-
-                Item {
-                    implicitWidth: nameTxt.implicitWidth
-                    implicitHeight: nameTxt.implicitHeight
-
-                    Text {
-                        x: 1
-                        y: 2
-                        text: nameTxt.text
-                        color: "#B3000000"
-                        font: nameTxt.font
-                    }
-
-                    Text {
-                        id: nameTxt
-                        text: picker.fileBaseName(picker.selectedPath)
-                        color: "#F4F4F8"
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                Rectangle {
-                    visible: captionRow.isOnDesktop
-                    implicitWidth: desktopBadgeTxt.implicitWidth + 16
-                    implicitHeight: 22
-                    radius: 11
-                    color: ThemeDaemon.accent
-
-                    Text {
-                        id: desktopBadgeTxt
-                        anchors.centerIn: parent
-                        text: "On the desktop"
-                        color: ThemeDaemon.textOnAccent
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                Item {
-                    implicitWidth: countTxt.implicitWidth
-                    implicitHeight: countTxt.implicitHeight
-
-                    Text {
-                        x: 1
-                        y: 2
-                        text: countTxt.text
-                        color: "#B3000000"
-                        font: countTxt.font
-                    }
-
-                    Text {
-                        id: countTxt
-                        text: (picker.selectedIndex + 1) + " / " + picker.wallpapers.length
-                        color: "#eeeeee"
-                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                        font.pixelSize: 11
                     }
                 }
             }

@@ -7,11 +7,13 @@ Scope {
     id: wallpaperDaemon
 
     property var wallpapers: []
+    property var palettes: ({})
     property string currentWallpaper: ""
     property string picturesDir: "/home/sr/Pictures/Wallpapers"
     property string transitionMode: "random"
     readonly property var transitionModes: ["random", "grow", "outer"]
     property var _scanBuffer: []
+    readonly property string _themeScript: "/home/sr/Projects/dotfiles/theme/apply.py"
 
     function cycleTransitionMode() {
         var idx = transitionModes.indexOf(transitionMode);
@@ -71,6 +73,27 @@ Scope {
         }
         onExited: {
             wallpaperDaemon.wallpapers = wallpaperDaemon._scanBuffer.slice();
+            if (!paletteScanProc.running) {
+                paletteScanProc.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: paletteScanProc
+        command: ["python3", wallpaperDaemon._themeScript, "--preview-dir", wallpaperDaemon.picturesDir]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const raw = text.trim();
+                if (!raw) return;
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === "object") {
+                        wallpaperDaemon.palettes = parsed;
+                    }
+                } catch (e) {}
+            }
         }
     }
 }
