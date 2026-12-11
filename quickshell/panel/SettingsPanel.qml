@@ -4,12 +4,13 @@ import QtQuick.Controls
 import Quickshell
 import "../daemon/hyprland"
 import "../daemon/theme"
+import "../cursortrail"
 
 PanelWindow {
     id: settingsPanel
 
     property bool isOpen: false
-    property string activePage: "home" // "home" | "statusbar" | "widgets" | "workspace" | "coming_soon"
+    property string activePage: "home" // "home" | "statusbar" | "widgets" | "workspace" | "appearance" | "coming_soon"
     property string comingSoonTitle: ""
     property string comingSoonReturnPage: "home"
 
@@ -24,6 +25,10 @@ PanelWindow {
 
     readonly property var colorSwatches: [
         "#89b4fa", "#00ff88", "#00e5ff", "#c084fc", "#ff2a55", "#ff70b8", "#ffb000", "#ffffff", "#6c7086"
+    ]
+
+    readonly property var trailColorSwatches: [
+        "#000000", "#ffffff", "#89b4fa", "#00ff88", "#00e5ff", "#c084fc", "#ff2a55", "#ff70b8", "#ffb000"
     ]
 
     readonly property var widgetEntries: [
@@ -54,7 +59,7 @@ PanelWindow {
     function goBack() {
         if (activePage === "workspace") activePage = "widgets";
         else if (activePage === "coming_soon") activePage = comingSoonReturnPage;
-        else if (activePage === "statusbar" || activePage === "widgets") activePage = "home";
+        else if (activePage === "statusbar" || activePage === "widgets" || activePage === "appearance") activePage = "home";
         else close();
     }
 
@@ -62,6 +67,7 @@ PanelWindow {
         if (activePage === "statusbar") return "Statusbar";
         if (activePage === "widgets") return "Widgets";
         if (activePage === "workspace") return "Workspace Switcher";
+        if (activePage === "appearance") return "Appearance";
         if (activePage === "coming_soon") return comingSoonTitle || "Settings";
         return "Settings";
     }
@@ -147,9 +153,9 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
-                // Reset button (only on Workspace Switcher page)
+                // Reset button (on Workspace Switcher or Appearance page)
                 Rectangle {
-                    visible: settingsPanel.activePage === "workspace"
+                    visible: settingsPanel.activePage === "workspace" || settingsPanel.activePage === "appearance"
                     width: resetTxt.implicitWidth + 14
                     height: 22
                     radius: 6
@@ -170,7 +176,13 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: HyprlandDaemon.resetWsConfig()
+                        onClicked: {
+                            if (settingsPanel.activePage === "appearance") {
+                                CursorTrailDaemon.resetConfig();
+                            } else {
+                                HyprlandDaemon.resetWsConfig();
+                            }
+                        }
                     }
                 }
 
@@ -225,16 +237,123 @@ PanelWindow {
                 CategoryCard {
                     icon: "󰏘"
                     title: "Appearance"
-                    desc: "Theme presets, wallpaper engine & animations"
-                    badge: "Soon"
-                    onClicked: {
-                        settingsPanel.comingSoonTitle = "Appearance";
-                        settingsPanel.comingSoonReturnPage = "home";
-                        settingsPanel.activePage = "coming_soon";
-                    }
+                    desc: "Cursor trail toggle, opacity, size & fade speed"
+                    onClicked: settingsPanel.activePage = "appearance"
                 }
 
                 Item { Layout.fillHeight: true }
+            }
+
+            // ─── PAGE: APPEARANCE (CURSOR TRAIL) ────────────────────────────
+            Flickable {
+                visible: settingsPanel.activePage === "appearance"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: appearanceCol.implicitHeight
+                clip: true
+
+                ScrollBar.vertical: ScrollBar {
+                    width: 4
+                    policy: parent.contentHeight > parent.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                    contentItem: Rectangle { implicitWidth: 3; radius: 2; color: ThemeDaemon.textMuted }
+                    background: Item {}
+                }
+
+                ColumnLayout {
+                    id: appearanceCol
+                    width: parent.width - 8
+                    spacing: 10
+
+                    SectionHeader { title: "CURSOR TRAIL" }
+
+                    ToggleRow {
+                        label: "Enable Cursor Trail"
+                        checked: CursorTrailDaemon.enabled
+                        onToggled: CursorTrailDaemon.toggle()
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        leftPadding: 4
+                        text: CursorTrailDaemon.enabled
+                            ? "Trail overlay and tracker are running."
+                            : "Tracker stopped (0% CPU/RAM used by cursor trail)."
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 9
+                        color: ThemeDaemon.textMuted
+                    }
+
+                    StepperRow {
+                        label: "Trail Opacity"
+                        valueText: Math.round(CursorTrailDaemon.trailOpacity * 100) + "%"
+                        onDec: CursorTrailDaemon.updateConfig({ trailOpacity: CursorTrailDaemon.trailOpacity - 0.1 })
+                        onInc: CursorTrailDaemon.updateConfig({ trailOpacity: CursorTrailDaemon.trailOpacity + 0.1 })
+                    }
+
+                    StepperRow {
+                        label: "Sprite Size"
+                        valueText: Math.round(CursorTrailDaemon.spriteSize) + " px"
+                        onDec: CursorTrailDaemon.updateConfig({ spriteSize: CursorTrailDaemon.spriteSize - 2 })
+                        onInc: CursorTrailDaemon.updateConfig({ spriteSize: CursorTrailDaemon.spriteSize + 2 })
+                    }
+
+                    StepperRow {
+                        label: "Fade Duration"
+                        valueText: CursorTrailDaemon.fadeMs + " ms"
+                        onDec: CursorTrailDaemon.updateConfig({ fadeMs: CursorTrailDaemon.fadeMs - 20 })
+                        onInc: CursorTrailDaemon.updateConfig({ fadeMs: CursorTrailDaemon.fadeMs + 20 })
+                    }
+
+                    StepperRow {
+                        label: "Trail Spacing"
+                        valueText: CursorTrailDaemon.spacing.toFixed(1) + " px"
+                        onDec: CursorTrailDaemon.updateConfig({ spacing: CursorTrailDaemon.spacing - 0.5 })
+                        onInc: CursorTrailDaemon.updateConfig({ spacing: CursorTrailDaemon.spacing + 0.5 })
+                    }
+
+                    SectionHeader { title: "TRAIL COLOR" }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: trailColorCol.implicitHeight + 16
+                        radius: 10
+                        color: ThemeDaemon.bgPill
+                        border.color: ThemeDaemon.borderSoft
+                        border.width: 1
+
+                        ColumnLayout {
+                            id: trailColorCol
+                            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 10 }
+                            spacing: 8
+
+                            Text {
+                                text: "Color"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 10
+                                color: ThemeDaemon.textSecondary
+                            }
+
+                            Row {
+                                spacing: 6
+                                Repeater {
+                                    model: settingsPanel.trailColorSwatches
+                                    Rectangle {
+                                        required property string modelData
+                                        width: 20; height: 20; radius: 10
+                                        color: modelData
+                                        border.width: CursorTrailDaemon.trailColor.toString().toLowerCase() === modelData.toLowerCase() ? 2 : 1
+                                        border.color: CursorTrailDaemon.trailColor.toString().toLowerCase() === modelData.toLowerCase() ? "#ffffff" : ThemeDaemon.borderSoft
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: CursorTrailDaemon.updateConfig({ trailColor: modelData })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // ─── PAGE: STATUSBAR (Coming Soon) ───────────────────────────────

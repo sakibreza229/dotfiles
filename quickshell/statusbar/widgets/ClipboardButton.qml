@@ -15,7 +15,7 @@ Rectangle {
         anchors.centerIn: parent
         name: "clipboard"
         color: ThemeDaemon.accentTertiary
-        size: 14
+        size: 16
     }
 
     MouseArea {

@@ -13,8 +13,8 @@ Rectangle {
         precision: SystemClock.Seconds
     }
 
-    implicitHeight: 22
-    implicitWidth: timeText.implicitWidth + 8
+    implicitHeight: 24
+    implicitWidth: timeText.implicitWidth + 6
     radius: 4
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     color: timeMouse.containsMouse ? ThemeDaemon.bgHover : "transparent"
@@ -29,7 +29,7 @@ Rectangle {
             : (timeWidget.showSeconds ? "hh:mm:ss AP" : "hh:mm AP"))
         color: ThemeDaemon.textPrimary
         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-        font.pixelSize: 12
+        font.pixelSize: 13
         font.weight: Font.Medium
     }
 

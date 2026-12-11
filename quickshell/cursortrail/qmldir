@@ -1,0 +1,2 @@
+singleton CursorTrailDaemon 1.0 CursorTrailDaemon.qml
+CursorTrailOverlay 1.0 CursorTrailOverlay.qml

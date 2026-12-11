@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import "../daemon/wallpaper"
 import "../daemon/theme"
@@ -9,16 +10,55 @@ PanelWindow {
     id: picker
 
     property bool isOpen: false
-    property int selectedIndex: 0
+    property bool dragging: false
+
+    // true once thumbnails are allowed to load; they then stay in memory
+    property bool warmed: false
+
+    // cursor = integer step, viewPos = smoothly animated (or dragged) position
+    property int cursor: 0
+    property real viewPos: 0
+
     readonly property var allWallpapers: WallpaperDaemon.wallpapers
     readonly property string currentWallpaper: WallpaperDaemon.currentWallpaper
     readonly property var wallpapers: WallpaperDaemon.wallpapers
+
+    readonly property int selectedIndex: wallpapers.length > 0
+        ? (((cursor % wallpapers.length) + wallpapers.length) % wallpapers.length)
+        : 0
+    readonly property string selectedPath: wallpapers.length > 0 ? wallpapers[selectedIndex] : ""
 
     function fileBaseName(path) {
         if (!path) return "";
         var name = path.split("/").pop();
         var dot = name.lastIndexOf(".");
         return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    // Slow, soft glide
+    Behavior on viewPos {
+        enabled: !picker.dragging
+        NumberAnimation { duration: 480; easing.type: Easing.OutQuart }
+    }
+
+    onCursorChanged: viewPos = cursor
+
+    // Preload thumbnails shortly after shell start, so the first open is instant too
+    Component.onCompleted: warmTimer.start()
+
+    Timer {
+        id: warmTimer
+        interval: 1000
+        repeat: false
+        onTriggered: picker.warmed = true
+    }
+
+    // Circular offset of item `i` relative to position `s` (works with fractional s)
+    function wrapOffset(i, s, n) {
+        if (n <= 0) return 0;
+        var d = (((i - s) % n) + n) % n;
+        if (d > n / 2) d -= n;
+        return d;
     }
 
     visible: isOpen || card.opacity > 0.01
@@ -34,10 +74,17 @@ PanelWindow {
 
     function open() {
         isOpen = true;
+        warmed = true;
         WallpaperDaemon.refreshWallpapers();
         if (currentWallpaper.length > 0) {
             var idx = wallpapers.indexOf(currentWallpaper);
-            if (idx !== -1) selectedIndex = idx;
+            if (idx !== -1) {
+                // jump without animation
+                dragging = true;
+                cursor = idx;
+                viewPos = idx;
+                dragging = false;
+            }
         }
         keyScope.forceActiveFocus();
     }
@@ -58,14 +105,34 @@ PanelWindow {
         WallpaperDaemon.applyWallpaper(allWallpapers[next]);
     }
 
+    // Move by `delta` steps; wallpaper is applied after a short delay (debounced)
+    function go(delta) {
+        if (wallpapers.length === 0) return;
+        cursor += delta;
+        applyTimer.restart();
+    }
+
     function selectAndApply(index) {
         if (wallpapers.length === 0) return;
-        var n = wallpapers.length;
-        var wrapped = ((index % n) + n) % n;
-        if (wrapped !== selectedIndex) {
-            selectedIndex = wrapped;
+        var d = Math.round(wrapOffset(index, cursor, wallpapers.length));
+        if (d !== 0) go(d);
+    }
+
+    function confirm() {
+        applyTimer.stop();
+        if (wallpapers.length > 0 && selectedPath !== currentWallpaper)
+            WallpaperDaemon.applyWallpaper(selectedPath);
+        close();
+    }
+
+    Timer {
+        id: applyTimer
+        interval: 450
+        repeat: false
+        onTriggered: {
+            if (picker.wallpapers.length > 0 && picker.selectedPath !== picker.currentWallpaper)
+                WallpaperDaemon.applyWallpaper(picker.selectedPath);
         }
-        WallpaperDaemon.applyWallpaper(wallpapers[wrapped]);
     }
 
     // Click outside card to close
@@ -75,22 +142,18 @@ PanelWindow {
         onClicked: picker.close()
     }
 
-    // Centered Wallpaper Picker Card
-    Rectangle {
+    // Full-width Wallpaper Picker (no outer panel)
+    Item {
         id: card
         anchors.centerIn: parent
-        width: 1060
-        height: 380
-        radius: 16
-        color: ThemeDaemon.bgBase
-        border.color: ThemeDaemon.border
-        border.width: 1
+        width: picker.width
+        height: 560
 
         opacity: picker.isOpen ? 1.0 : 0.0
         scale: picker.isOpen ? 1.0 : 0.95
 
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
         MouseArea {
             anchors.fill: parent
@@ -102,250 +165,245 @@ PanelWindow {
             focus: picker.isOpen
 
             Keys.onEscapePressed: picker.close()
-            Keys.onReturnPressed: {
-                if (picker.wallpapers.length > 0) {
-                    picker.selectAndApply(picker.selectedIndex);
-                    picker.close();
-                }
-            }
-            Keys.onLeftPressed: picker.selectAndApply(picker.selectedIndex - 1)
-            Keys.onRightPressed: picker.selectAndApply(picker.selectedIndex + 1)
-            Keys.onUpPressed: picker.selectAndApply(picker.selectedIndex - 1)
-            Keys.onDownPressed: picker.selectAndApply(picker.selectedIndex + 1)
+            Keys.onReturnPressed: picker.confirm()
+            Keys.onUpPressed: picker.go(-1)
+            Keys.onDownPressed: picker.go(1)
         }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
-            spacing: 12
+            anchors.topMargin: 16
+            anchors.bottomMargin: 16
+            anchors.leftMargin: 0
+            anchors.rightMargin: 0
+            spacing: 14
 
-            // ─── Minimal Header ──────────────────────────────────────────────
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "󰸉"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 15
-                    color: ThemeDaemon.accent
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: "Wallpapers"
-                    color: ThemeDaemon.textPrimary
-                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                }
-
-                // Close Button
-                Rectangle {
-                    Layout.preferredHeight: 32
-                    Layout.preferredWidth: 32
-                    radius: 16
-                    color: closeMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
-                    border.color: ThemeDaemon.borderSoft
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰅖"
-                        color: closeMouse.containsMouse ? ThemeDaemon.accentRed : ThemeDaemon.textSecondary
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 12
-                    }
-
-                    MouseArea {
-                        id: closeMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: picker.close()
-                    }
-                }
-            }
-
-            // ─── Coverflow Horizontal Carousel ───────────────────────────────
+            // ─── Circular Thumbnail Row ──────────────────────────────────────
             Item {
+                id: sliderArea
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
 
-                Text {
-                    visible: picker.wallpapers.length === 0
-                    anchors.centerIn: parent
-                    text: "No wallpapers match \"" + picker.searchQuery + "\""
-                    color: ThemeDaemon.textMuted
-                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 12
+                // Layout values
+                readonly property real skew: 44
+                readonly property real gap: 14
+                readonly property real overlap: skew - gap
+
+                readonly property real activeW: width * 0.38
+                readonly property real itemW: width * 0.145
+                readonly property real shrink: 0.77
+                readonly property real minW: width * 0.065
+                readonly property real heightStep: 22
+                readonly property real minH: 90
+
+                readonly property int range: Math.min(7, Math.floor(picker.wallpapers.length / 2))
+
+                // ── integer-step layout functions ──
+                function wAt(k) {
+                    k = Math.abs(k);
+                    if (k === 0) return activeW;
+                    return Math.max(minW, itemW * Math.pow(shrink, k - 1));
                 }
 
-                PathView {
-                    id: slider
-                    visible: picker.wallpapers.length > 0
-                    anchors.fill: parent
+                function hAt(k) {
+                    k = Math.abs(k);
+                    return Math.max(minH, height - 16 - k * heightStep);
+                }
+
+                function oAt(k) {
+                    k = Math.abs(k);
+                    if (k === 0) return 1.0;
+                    if (k > range) return 0.0;
+                    return Math.max(0.35, 0.75 - (k - 1) * 0.12);
+                }
+
+                function leftEdge(d) {
+                    var k = Math.abs(d);
+                    if (k === 0) return (width - activeW) / 2;
+                    var sum = 0;
+                    for (var j = 1; j < k; j++) sum += wAt(j);
+                    if (d > 0)
+                        return width / 2 + activeW / 2 + sum - k * overlap;
+                    return width / 2 - activeW / 2 - sum + k * overlap - wAt(k);
+                }
+
+                // ── fractional versions: interpolate between neighbouring steps ──
+                function lerpFn(fn, v) {
+                    var a = Math.floor(v);
+                    var t = v - a;
+                    return fn(a) * (1 - t) + fn(a + 1) * t;
+                }
+
+                function wF(v) { return lerpFn(wAt, v); }
+                function hF(v) { return lerpFn(hAt, v); }
+                function oF(v) { return lerpFn(oAt, v); }
+                function xF(v) { return lerpFn(leftEdge, v); }
+
+                Repeater {
                     model: picker.wallpapers
-                    currentIndex: picker.selectedIndex
-                    pathItemCount: Math.min(7, Math.max(1, picker.wallpapers.length))
-                    preferredHighlightBegin: 0.5
-                    preferredHighlightEnd: 0.5
-                    highlightRangeMode: PathView.StrictlyEnforceRange
-                    highlightMoveDuration: 260
-                    interactive: true
-                    dragMargin: width
-
-                    onCurrentIndexChanged: {
-                        if (picker.isOpen && currentIndex !== picker.selectedIndex && currentIndex >= 0 && currentIndex < picker.wallpapers.length) {
-                            picker.selectAndApply(currentIndex);
-                        }
-                    }
-
-                    path: Path {
-                        startX: 70
-                        startY: slider.height / 2
-                        PathAttribute { name: "itemScale"; value: 0.42 }
-                        PathAttribute { name: "itemOpacity"; value: 0.38 }
-                        PathAttribute { name: "itemZ"; value: 1 }
-
-                        PathLine { x: slider.width * 0.28; y: slider.height / 2 }
-                        PathAttribute { name: "itemScale"; value: 0.72 }
-                        PathAttribute { name: "itemOpacity"; value: 0.78 }
-                        PathAttribute { name: "itemZ"; value: 3 }
-
-                        PathLine { x: slider.width / 2; y: slider.height / 2 }
-                        PathAttribute { name: "itemScale"; value: 1.0 }
-                        PathAttribute { name: "itemOpacity"; value: 1.0 }
-                        PathAttribute { name: "itemZ"; value: 6 }
-
-                        PathLine { x: slider.width * 0.72; y: slider.height / 2 }
-                        PathAttribute { name: "itemScale"; value: 0.72 }
-                        PathAttribute { name: "itemOpacity"; value: 0.78 }
-                        PathAttribute { name: "itemZ"; value: 3 }
-
-                        PathLine { x: slider.width - 70; y: slider.height / 2 }
-                        PathAttribute { name: "itemScale"; value: 0.42 }
-                        PathAttribute { name: "itemOpacity"; value: 0.38 }
-                        PathAttribute { name: "itemZ"; value: 1 }
-                    }
 
                     delegate: Item {
                         id: slide
                         required property string modelData
                         required property int index
 
-                        readonly property bool isSelected: index === picker.selectedIndex
-                        readonly property bool isCurrent: modelData === picker.currentWallpaper
+                        // Everything is derived from picker.viewPos, so one animation moves all items
+                        readonly property real offset: picker.wrapOffset(index, picker.viewPos, picker.wallpapers.length)
+                        readonly property real dist: Math.abs(offset)
+                        readonly property bool isSelected: dist < 0.5
+                        readonly property bool shown: dist < sliderArea.range + 1
+                        readonly property real skew: sliderArea.skew
 
-                        width: 400
-                        height: slider.height - 16
-                        scale: PathView.itemScale
-                        opacity: PathView.itemOpacity
-                        z: PathView.itemZ
+                        visible: shown
+                        z: 100 - dist
 
-                        Item {
+                        x: sliderArea.xF(offset)
+                        width: sliderArea.wF(dist)
+                        height: sliderArea.hF(dist)
+                        y: (sliderArea.height - height) / 2
+                        opacity: sliderArea.oF(dist)
+
+                        Loader {
                             anchors.fill: parent
+                            // stay loaded once warmed, so reopening the picker doesn't re-decode images
+                            active: picker.warmed
 
-                            Image {
-                                id: thumbImg
-                                anchors.fill: parent
-                                source: "file://" + slide.modelData
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                sourceSize: Qt.size(480, 290)
-                                visible: false
-                            }
-
-                            Rectangle {
-                                id: thumbMask
-                                anchors.fill: parent
-                                radius: 14
-                                visible: false
-                                layer.enabled: true
-                            }
-
-                            MultiEffect {
-                                anchors.fill: parent
-                                source: thumbImg
-                                maskEnabled: true
-                                maskSource: thumbMask
-                            }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 14
-                                color: "transparent"
-                                border.width: slide.isSelected ? 2 : 1
-                                border.color: slide.isSelected ? ThemeDaemon.accent : ThemeDaemon.borderSoft
-                            }
-
-                            // Active Desktop Checkmark Badge (top-right)
-                            Rectangle {
-                                visible: slide.isCurrent
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.margins: 10
-                                width: 24
-                                height: 24
-                                radius: 12
-                                color: ThemeDaemon.accent
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "✓"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                    font.weight: Font.Bold
-                                    color: ThemeDaemon.bgBase
+                            sourceComponent: Item {
+                                Image {
+                                    id: thumbImg
+                                    anchors.fill: parent
+                                    source: "file://" + slide.modelData
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                    sourceSize: Qt.size(640, 360)
+                                    visible: false
                                 }
-                            }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: picker.selectAndApply(slide.index)
+                                // Parallelogram mask
+                                Shape {
+                                    id: thumbMask
+                                    anchors.fill: parent
+                                    visible: false
+                                    layer.enabled: true
+                                    layer.smooth: true
+
+                                    ShapePath {
+                                        fillColor: "white"
+                                        strokeColor: "transparent"
+                                        startX: slide.skew
+                                        startY: 0
+                                        PathLine { x: thumbMask.width; y: 0 }
+                                        PathLine { x: thumbMask.width - slide.skew; y: thumbMask.height }
+                                        PathLine { x: 0; y: thumbMask.height }
+                                        PathLine { x: slide.skew; y: 0 }
+                                    }
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    source: thumbImg
+                                    maskEnabled: true
+                                    maskSource: thumbMask
+                                }
+
+                                // Parallelogram border
+                                Shape {
+                                    id: thumbBorder
+                                    anchors.fill: parent
+
+                                    ShapePath {
+                                        fillColor: "transparent"
+                                        strokeColor: slide.isSelected ? ThemeDaemon.accent : ThemeDaemon.borderSoft
+                                        strokeWidth: slide.isSelected ? 2 : 1
+                                        joinStyle: ShapePath.RoundJoin
+                                        startX: slide.skew
+                                        startY: 0
+
+                                        PathLine { x: thumbBorder.width; y: 0 }
+                                        PathLine { x: thumbBorder.width - slide.skew; y: thumbBorder.height }
+                                        PathLine { x: 0; y: thumbBorder.height }
+                                        PathLine { x: slide.skew; y: 0 }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: picker.selectAndApply(slide.index)
+                                }
                             }
                         }
                     }
                 }
 
-                WheelHandler {
-                    onWheel: event => {
-                        if (event.angleDelta.y > 0 || event.angleDelta.x > 0) {
-                            picker.selectAndApply(picker.selectedIndex - 1);
-                        } else if (event.angleDelta.y < 0 || event.angleDelta.x < 0) {
-                            picker.selectAndApply(picker.selectedIndex + 1);
+                // Mouse / touch drag: items follow the pointer, snap to nearest on release
+                DragHandler {
+                    id: drag
+                    target: null
+                    xAxis.enabled: true
+                    yAxis.enabled: false
+
+                    property real startPos: 0
+                    readonly property real pxPerItem: Math.max(1, sliderArea.itemW * 0.85)
+
+                    onActiveChanged: {
+                        if (active) {
+                            applyTimer.stop();
+                            startPos = picker.viewPos;
+                            picker.dragging = true;
+                        } else {
+                            var t = Math.round(picker.viewPos);
+                            picker.dragging = false;
+                            picker.cursor = t;
+                            picker.viewPos = t;   // animates smoothly to the snapped position
+                            applyTimer.restart();
                         }
+                    }
+
+                    onTranslationChanged: {
+                        if (active)
+                            picker.viewPos = startPos - translation.x / pxPerItem;
                     }
                 }
             }
 
             // ─── Bottom Caption Row (filename • On the desktop • index/total) ─
             RowLayout {
+                id: captionRow
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
                 visible: picker.wallpapers.length > 0
 
-                readonly property string selectedPath: (picker.selectedIndex >= 0 && picker.selectedIndex < picker.wallpapers.length)
-                    ? picker.wallpapers[picker.selectedIndex]
-                    : ""
-                readonly property bool isOnDesktop: selectedPath === picker.currentWallpaper && selectedPath.length > 0
+                readonly property bool isOnDesktop: picker.selectedPath === picker.currentWallpaper && picker.selectedPath.length > 0
 
-                Text {
-                    text: picker.fileBaseName(parent.selectedPath)
-                    color: ThemeDaemon.textPrimary
-                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
+                Item {
+                    implicitWidth: nameTxt.implicitWidth
+                    implicitHeight: nameTxt.implicitHeight
+
+                    Text {
+                        x: 1
+                        y: 2
+                        text: nameTxt.text
+                        color: "#B3000000"
+                        font: nameTxt.font
+                    }
+
+                    Text {
+                        id: nameTxt
+                        text: picker.fileBaseName(picker.selectedPath)
+                        color: "#F4F4F8"
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
                 }
 
                 Rectangle {
-                    visible: parent.isOnDesktop
-                    width: desktopBadgeTxt.implicitWidth + 16
-                    height: 22
+                    visible: captionRow.isOnDesktop
+                    implicitWidth: desktopBadgeTxt.implicitWidth + 16
+                    implicitHeight: 22
                     radius: 11
                     color: ThemeDaemon.accent
 
@@ -353,18 +411,32 @@ PanelWindow {
                         id: desktopBadgeTxt
                         anchors.centerIn: parent
                         text: "On the desktop"
-                        color: ThemeDaemon.bgBase
+                        color: ThemeDaemon.textOnAccent
                         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
                     }
                 }
 
-                Text {
-                    text: (picker.selectedIndex + 1) + " / " + picker.wallpapers.length
-                    color: ThemeDaemon.textSecondary
-                    font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 11
+                Item {
+                    implicitWidth: countTxt.implicitWidth
+                    implicitHeight: countTxt.implicitHeight
+
+                    Text {
+                        x: 1
+                        y: 2
+                        text: countTxt.text
+                        color: "#B3000000"
+                        font: countTxt.font
+                    }
+
+                    Text {
+                        id: countTxt
+                        text: (picker.selectedIndex + 1) + " / " + picker.wallpapers.length
+                        color: "#eeeeee"
+                        font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
+                        font.pixelSize: 11
+                    }
                 }
             }
         }

@@ -9,16 +9,13 @@ Rectangle {
     readonly property bool batteryHovered: batteryHover.hovered
 
     height: 28
-    width: sysRow.implicitWidth + 14
-    radius: 6
-    color: ThemeDaemon.bgPill
-
-    Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    width: sysRow.implicitWidth
+    color: "transparent"
 
     Row {
         id: sysRow
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 6
 
         // Volume & Audio Device Indicator (opens AudioDevicePanel on hover)
         Item {
@@ -60,13 +57,13 @@ Rectangle {
             Row {
                 id: volRow
                 anchors.centerIn: parent
-                spacing: 5
+                spacing: 4
 
                 VectorIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "headphones"
                     color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ((volHover.hovered || audioDevicePanel.isOpen) ? "#a6d4ff" : ThemeDaemon.accent)
-                    size: 14
+                    size: 16
 
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
@@ -76,7 +73,7 @@ Rectangle {
                     text: VolumeDaemon.muted ? "MUTE" : (VolumeDaemon.volume + "%")
                     color: VolumeDaemon.muted ? ThemeDaemon.accentRed : ((volHover.hovered || audioDevicePanel.isOpen) ? "#a6d4ff" : ThemeDaemon.textPrimary)
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     font.weight: Font.Medium
 
                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -103,13 +100,13 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "•"
             color: "#45475a"
-            font.pixelSize: 9
+            font.pixelSize: 10
         }
 
         // Battery Percentage Indicator
         Item {
             id: batterySection
-            height: 20
+            height: 24
             width: batteryRow.implicitWidth
             anchors.verticalCenter: parent.verticalCenter
 
@@ -120,7 +117,7 @@ Rectangle {
             Row {
                 id: batteryRow
                 anchors.centerIn: parent
-                spacing: 5
+                spacing: 4
 
                 // Charging thunder icon (replaces full battery icon when charging)
                 VectorIcon {
@@ -128,7 +125,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     name: "bolt"
                     color: BatteryDaemon.accent
-                    size: 18
+                    size: 20
                 }
 
                 // Profile-specific icon when not charging: leaf (power-saver), flame (performance)
@@ -138,7 +135,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     name: PowerProfileDaemon.activeProfile === "performance" ? "flame" : "leaf"
                     color: BatteryDaemon.accent
-                    size: 14
+                    size: 16
                 }
 
                 // Battery icon (when not charging and balanced)
@@ -146,15 +143,15 @@ Rectangle {
                     visible: BatteryDaemon.status !== "Charging"
                         && PowerProfileDaemon.activeProfile !== "performance"
                         && PowerProfileDaemon.activeProfile !== "power-saver"
-                    width: 18
-                    height: 10
+                    width: 20
+                    height: 11
                     anchors.verticalCenter: parent.verticalCenter
 
                     // Battery body
                     Rectangle {
                         id: batBody
-                        width: 15
-                        height: 10
+                        width: 17
+                        height: 11
                         radius: 2
                         color: "transparent"
                         border.width: 1.4
@@ -175,10 +172,10 @@ Rectangle {
 
                     // Battery positive terminal nub
                     Rectangle {
-                        x: 16
+                        x: 18
                         anchors.verticalCenter: parent.verticalCenter
                         width: 2
-                        height: 4
+                        height: 5
                         radius: 1
                         color: BatteryDaemon.accent
                     }
@@ -189,7 +186,7 @@ Rectangle {
                     text: BatteryDaemon.percentage + "%"
                     color: ThemeDaemon.textPrimary
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     font.weight: Font.Medium
                 }
             }

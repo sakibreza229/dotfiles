@@ -64,33 +64,42 @@ Rectangle {
     }
 
     height: 28
-    width: toolsRow.implicitWidth + 10
+    width: toolsRow.implicitWidth + 6
     radius: 6
     color: ThemeDaemon.bgPill
 
-    Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+    property bool utilityExpanded: false
+
+    Timer {
+        id: utilityCloseTimer
+        interval: 140
+        repeat: false
+        onTriggered: {
+            if (!utilityHover.hovered) {
+                quickToolsWidget.utilityExpanded = false;
+            }
+        }
+    }
 
     Row {
         id: toolsRow
         anchors.centerIn: parent
-        spacing: 6
+        spacing: 3
 
-        // Quick Apps Button (toggles centered QuickAppsPanel)
-        Rectangle {
-            width: 20
-            height: 20
-            radius: 4
+        // Quick Apps Icon (toggles centered QuickAppsPanel)
+        Item {
+            width: 18
+            height: 22
             anchors.verticalCenter: parent.verticalCenter
-            color: (appsMouse.containsMouse || quickAppsPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
-
-            Behavior on color { ColorAnimation { duration: 100 } }
 
             Text {
                 anchors.centerIn: parent
                 text: "󰀻"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 13
-                color: quickAppsPanel.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
+                font.pixelSize: 15
+                color: quickAppsPanel.isOpen
+                    ? ThemeDaemon.accent
+                    : (appsMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary)
                 Behavior on color { ColorAnimation { duration: 100 } }
             }
 
@@ -103,89 +112,139 @@ Rectangle {
             }
         }
 
-        // Screenshot Dock Button (launches Screenshot overlay + toolbar)
-        Rectangle {
-            width: 20
-            height: 20
-            radius: 4
+        // Combined Tools Drawer (Screenshot + Clipboard + Emoji, expands on hover)
+        Item {
+            id: utilityDrawer
+            height: 22
+            width: quickToolsWidget.utilityExpanded ? expandedToolsRow.implicitWidth : 18
             anchors.verticalCenter: parent.verticalCenter
-            color: (shotMouse.containsMouse || ScreenshotTool.overlayOpen) ? ThemeDaemon.bgHover : "transparent"
+            clip: true
 
-            Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-            VectorIcon {
-                anchors.centerIn: parent
-                name: "screenshot"
-                color: ScreenshotTool.overlayOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
-                size: 13
-            }
-
-            MouseArea {
-                id: shotMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (quickAppsPanel.isOpen) quickAppsPanel.close();
-                    ScreenshotTool.captureRegion();
+            HoverHandler {
+                id: utilityHover
+                onHoveredChanged: {
+                    if (hovered) {
+                        utilityCloseTimer.stop();
+                        quickToolsWidget.utilityExpanded = true;
+                    } else {
+                        utilityCloseTimer.restart();
+                    }
                 }
             }
-        }
 
-        // Clipboard Manager Button
-        Rectangle {
-            width: 20
-            height: 20
-            radius: 4
-            anchors.verticalCenter: parent.verticalCenter
-            color: (clipMouse.containsMouse || ClipboardTool.isOpen) ? ThemeDaemon.bgHover : "transparent"
+            // Single collapsed icon
+            Item {
+                width: 18
+                height: 22
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                opacity: quickToolsWidget.utilityExpanded ? 0.0 : 1.0
+                visible: opacity > 0.01
 
-            Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on opacity { NumberAnimation { duration: 110 } }
 
-            VectorIcon {
-                anchors.centerIn: parent
-                name: "clipboard"
-                color: ClipboardTool.isOpen ? ThemeDaemon.accentTertiary : ThemeDaemon.textSecondary
-                size: 13
-            }
-
-            MouseArea {
-                id: clipMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (quickAppsPanel.isOpen) quickAppsPanel.close();
-                    ClipboardTool.toggle(quickToolsWidget.panelAnchorX);
+                VectorIcon {
+                    anchors.centerIn: parent
+                    name: "tools"
+                    color: (ScreenshotTool.overlayOpen || ClipboardTool.isOpen || EmojiTool.isOpen)
+                        ? ThemeDaemon.accent
+                        : ThemeDaemon.textSecondary
+                    size: 15
                 }
             }
-        }
 
-        // Emoji Picker Button
-        Rectangle {
-            width: 20
-            height: 20
-            radius: 4
-            anchors.verticalCenter: parent.verticalCenter
-            color: (emojiMouse.containsMouse || EmojiTool.isOpen) ? ThemeDaemon.bgHover : "transparent"
+            // Expanded 3 tool icons
+            Row {
+                id: expandedToolsRow
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
+                opacity: quickToolsWidget.utilityExpanded ? 1.0 : 0.0
+                visible: opacity > 0.01
 
-            Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on opacity { NumberAnimation { duration: 140 } }
 
-            VectorIcon {
-                anchors.centerIn: parent
-                name: "emoji"
-                color: EmojiTool.isOpen ? ThemeDaemon.accentYellow : ThemeDaemon.textSecondary
-                size: 13
-            }
+                // Screenshot Icon (launches Screenshot overlay + toolbar)
+                Item {
+                    width: 18
+                    height: 22
+                    anchors.verticalCenter: parent.verticalCenter
 
-            MouseArea {
-                id: emojiMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (quickAppsPanel.isOpen) quickAppsPanel.close();
-                    EmojiTool.toggle();
+                    VectorIcon {
+                        anchors.centerIn: parent
+                        name: "screenshot"
+                        color: ScreenshotTool.overlayOpen
+                            ? ThemeDaemon.accent
+                            : (shotMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary)
+                        size: 15
+                    }
+
+                    MouseArea {
+                        id: shotMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (quickAppsPanel.isOpen) quickAppsPanel.close();
+                            ScreenshotTool.captureRegion();
+                        }
+                    }
+                }
+
+                // Clipboard Manager Icon
+                Item {
+                    width: 18
+                    height: 22
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    VectorIcon {
+                        anchors.centerIn: parent
+                        name: "clipboard"
+                        color: ClipboardTool.isOpen
+                            ? ThemeDaemon.accentTertiary
+                            : (clipMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary)
+                        size: 15
+                    }
+
+                    MouseArea {
+                        id: clipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (quickAppsPanel.isOpen) quickAppsPanel.close();
+                            ClipboardTool.toggle(quickToolsWidget.panelAnchorX);
+                        }
+                    }
+                }
+
+                // Emoji Picker Icon
+                Item {
+                    width: 18
+                    height: 22
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    VectorIcon {
+                        anchors.centerIn: parent
+                        name: "emoji"
+                        color: EmojiTool.isOpen
+                            ? ThemeDaemon.accentYellow
+                            : (emojiMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary)
+                        size: 15
+                    }
+
+                    MouseArea {
+                        id: emojiMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (quickAppsPanel.isOpen) quickAppsPanel.close();
+                            EmojiTool.toggle();
+                        }
+                    }
                 }
             }
         }

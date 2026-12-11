@@ -25,7 +25,7 @@ Rectangle {
         text: "󰣇"
         color: ThemeDaemon.accent
         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-        font.pixelSize: 15
+        font.pixelSize: 17
 
         Behavior on color { ColorAnimation { duration: 150 } }
     }

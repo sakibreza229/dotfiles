@@ -707,6 +707,25 @@ Canvas {
             ctx.arc(8.0, 14.4, 5.0, Math.PI * 1.12, Math.PI * 1.88);
             ctx.stroke();
             break;
+
+        case "tools":
+            // Symmetric toolbox with top handle, lid seam, and center clasp
+            ctx.beginPath();
+            ctx.moveTo(5.8, 5.0);
+            ctx.lineTo(5.8, 3.2);
+            ctx.lineTo(10.2, 3.2);
+            ctx.lineTo(10.2, 5.0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.roundedRect(2.4, 5.0, 11.2, 8.2, 1.8, 1.8);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(2.4, 8.2);
+            ctx.lineTo(13.6, 8.2);
+            ctx.moveTo(8.0, 7.3);
+            ctx.lineTo(8.0, 9.3);
+            ctx.stroke();
+            break;
         }
     }
 }

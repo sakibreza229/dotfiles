@@ -83,7 +83,7 @@ Rectangle {
 
     visible: hasMedia
     height: 28
-    width: hasMedia ? (mediaRow.implicitWidth + 10) : 0
+    width: hasMedia ? (mediaRow.implicitWidth + 6) : 0
     radius: 6
     color: (hasMedia && mediaHover.hovered) ? "#80262738" : ThemeDaemon.bgPill
 
@@ -113,19 +113,19 @@ Rectangle {
         anchors.centerIn: parent
         name: "music"
         color: ThemeDaemon.textMuted
-        size: 13
+        size: 15
     }
 
     Row {
         id: mediaRow
         visible: mediaWidget.hasMedia
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 6
 
         // Left: Circular Album Art + Progress Arc
         Item {
-            width: 22
-            height: 22
+            width: 26
+            height: 26
             anchors.verticalCenter: parent.verticalCenter
 
             Canvas {
@@ -160,8 +160,8 @@ Rectangle {
             // Circular clipped art
             Item {
                 anchors.centerIn: parent
-                width: 15
-                height: 15
+                width: 18
+                height: 18
 
                 Image {
                     id: artImg
@@ -176,7 +176,7 @@ Rectangle {
                 Rectangle {
                     id: artMask
                     anchors.fill: parent
-                    radius: 8
+                    radius: 9
                     visible: false
                     layer.enabled: true
                 }
@@ -194,7 +194,7 @@ Rectangle {
                     anchors.centerIn: parent
                     name: "music"
                     color: ThemeDaemon.accent
-                    size: 10
+                    size: 11
                 }
             }
         }
@@ -203,7 +203,7 @@ Rectangle {
         Item {
             id: marqueeBox
             width: Math.min(marqueeText.implicitWidth, 140)
-            height: 18
+            height: 20
             anchors.verticalCenter: parent.verticalCenter
             clip: true
 
@@ -226,7 +226,7 @@ Rectangle {
                 text: mediaWidget.mediaTitleString
                 color: mediaHover.hovered ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                font.pixelSize: 11
+                font.pixelSize: 12
 
                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -243,7 +243,7 @@ Rectangle {
                 text: marqueeText.text
                 color: mediaHover.hovered ? ThemeDaemon.textBody : ThemeDaemon.textSecondary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                font.pixelSize: 11
+                font.pixelSize: 12
 
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
@@ -266,8 +266,8 @@ Rectangle {
 
             // Previous Button (only on hover)
             Rectangle {
-                width: mediaHover.hovered ? 18 : 0
-                height: 18
+                width: mediaHover.hovered ? 20 : 0
+                height: 20
                 radius: 4
                 clip: true
                 opacity: mediaHover.hovered ? 1 : 0
@@ -282,7 +282,7 @@ Rectangle {
                     anchors.centerIn: parent
                     name: "prev"
                     color: prevMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
-                    size: 11
+                    size: 12
                 }
 
                 MouseArea {
@@ -300,9 +300,9 @@ Rectangle {
 
             // Accent Pill Play / Pause Button
             Rectangle {
-                width: 28
-                height: 20
-                radius: 10
+                width: 32
+                height: 22
+                radius: 11
                 anchors.verticalCenter: parent.verticalCenter
                 color: playMouse.containsMouse ? Qt.lighter(ThemeDaemon.accent, 1.1) : ThemeDaemon.accent
                 scale: playMouse.containsMouse ? 1.06 : 1.0
@@ -314,8 +314,8 @@ Rectangle {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: mediaWidget.isPlaying ? 0 : 1
                     name: mediaWidget.isPlaying ? "pause" : "play"
-                    color: ThemeDaemon.bgBase
-                    size: 10
+                    color: ThemeDaemon.textOnAccent
+                    size: 11
                 }
 
                 MouseArea {
@@ -333,8 +333,8 @@ Rectangle {
 
             // Next Button (only on hover)
             Rectangle {
-                width: mediaHover.hovered ? 18 : 0
-                height: 18
+                width: mediaHover.hovered ? 20 : 0
+                height: 20
                 radius: 4
                 clip: true
                 opacity: mediaHover.hovered ? 1 : 0
@@ -349,7 +349,7 @@ Rectangle {
                     anchors.centerIn: parent
                     name: "next"
                     color: nextMouse.containsMouse ? ThemeDaemon.textPrimary : ThemeDaemon.textSecondary
-                    size: 11
+                    size: 12
                 }
 
                 MouseArea {

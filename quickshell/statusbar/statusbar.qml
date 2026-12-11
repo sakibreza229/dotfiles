@@ -20,7 +20,7 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: 38
+    implicitHeight: 40
     color: "transparent"
 
     margins {
@@ -44,7 +44,7 @@ PanelWindow {
     PowerProfilePanel {
         id: powerProfilePanel
         screenRef: root.screen
-        anchorX: rightSection.x + systemControlsWidget.x + systemControlsWidget.width + root.margins.left
+        anchorX: rightSection.x + perfSysGroup.x + perfSysGroup.width + root.margins.left
         activeProfile: PowerProfileDaemon.activeProfile
         onProfileSelected: profileId => PowerProfileDaemon.setProfile(profileId)
     }
@@ -92,9 +92,9 @@ PanelWindow {
         Row {
             id: leftSection
             anchors.left: parent.left
-            anchors.leftMargin: 6
+            anchors.leftMargin: 5
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 5
+            spacing: 3
 
             ArchButton {
                 onClicked: root.launcherRequested()
@@ -102,7 +102,7 @@ PanelWindow {
 
             Rectangle {
                 width: 1
-                height: 16
+                height: 18
                 radius: 0.5
                 color: ThemeDaemon.border
                 anchors.verticalCenter: parent.verticalCenter
@@ -129,7 +129,7 @@ PanelWindow {
         Row {
             id: centerSection
             anchors.centerIn: parent
-            spacing: 5
+            spacing: 3
 
             CoffeeButton {}
             DashboardButton {}
@@ -137,14 +137,14 @@ PanelWindow {
             // Date + Time single pill group
             Rectangle {
                 height: 28
-                width: dateTimeGroupRow.implicitWidth + 16
+                width: dateTimeGroupRow.implicitWidth + 8
                 radius: 6
                 color: ThemeDaemon.bgPill
 
                 Row {
                     id: dateTimeGroupRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 4
 
                     DateWidget {
                         screenRef: root.screen
@@ -154,7 +154,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "•"
                         color: ThemeDaemon.textMuted
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                     }
 
                     TimeWidget {}
@@ -170,9 +170,9 @@ PanelWindow {
         Row {
             id: rightSection
             anchors.right: parent.right
-            anchors.rightMargin: 6
+            anchors.rightMargin: 5
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 5
+            spacing: 3
 
 
             // Recorder Indicator
@@ -184,21 +184,38 @@ PanelWindow {
                 panelAnchorX: rightSection.x + connectivityWidget.x + root.margins.left
             }
 
-            PerformanceWidget {
-                id: performanceWidget
-                screenRef: root.screen
-                panelAnchorX: rightSection.x + performanceWidget.x + root.margins.left
-            }
+            // Performance + System Controls single pill group
+            Rectangle {
+                id: perfSysGroup
+                height: 28
+                width: perfSysGroupRow.implicitWidth + 8
+                radius: 6
+                color: ThemeDaemon.bgPill
 
-            SystemControlsWidget {
-                id: systemControlsWidget
-            }
+                Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "•"
-                color: ThemeDaemon.textMuted
-                font.pixelSize: 9
+                Row {
+                    id: perfSysGroupRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    PerformanceWidget {
+                        id: performanceWidget
+                        screenRef: root.screen
+                        panelAnchorX: rightSection.x + perfSysGroup.x + root.margins.left
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "•"
+                        color: "#45475a"
+                        font.pixelSize: 10
+                    }
+
+                    SystemControlsWidget {
+                        id: systemControlsWidget
+                    }
+                }
             }
 
             NotificationButton {

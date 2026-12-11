@@ -18,8 +18,8 @@ Rectangle {
         precision: SystemClock.Minutes
     }
 
-    implicitHeight: 22
-    implicitWidth: dateText.implicitWidth + 8
+    implicitHeight: 24
+    implicitWidth: dateText.implicitWidth + 6
     radius: 4
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     color: (dateMouse.containsMouse || calendarPanel.isOpen) ? ThemeDaemon.bgHover : "transparent"
@@ -32,7 +32,7 @@ Rectangle {
         text: Qt.formatDate(clock.date, "ddd, MMM d")
         color: calendarPanel.isOpen ? ThemeDaemon.accent : ThemeDaemon.textPrimary
         font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-        font.pixelSize: 12
+        font.pixelSize: 13
         font.weight: Font.Medium
 
         Behavior on color { ColorAnimation { duration: 120 } }

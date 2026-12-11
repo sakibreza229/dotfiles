@@ -14,7 +14,7 @@ Rectangle {
     readonly property int appCount: (typeof SystemTray !== "undefined" && SystemTray.items) ? SystemTray.items.values.length : 0
     visible: appCount > 0
     height: 28
-    width: trayRow.implicitWidth + 10
+    width: trayRow.implicitWidth + 6
     radius: 6
     color: ThemeDaemon.bgPill
 
@@ -404,7 +404,7 @@ Rectangle {
     Row {
         id: trayRow
         anchors.centerIn: parent
-        spacing: 4
+        spacing: 2
 
         Repeater {
             model: SystemTray.items
@@ -414,7 +414,7 @@ Rectangle {
                 required property var modelData
 
                 width: 20
-                height: 20
+                height: 22
                 radius: 4
                 color: itemMouse.containsMouse ? ThemeDaemon.bgTrack : "transparent"
 
@@ -422,8 +422,8 @@ Rectangle {
 
                 IconImage {
                     anchors.centerIn: parent
-                    width: 14
-                    height: 14
+                    width: 16
+                    height: 16
                     source: trayItemButton.modelData.icon
                 }
 

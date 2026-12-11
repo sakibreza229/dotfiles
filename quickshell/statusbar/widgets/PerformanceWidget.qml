@@ -52,54 +52,24 @@ Rectangle {
     }
 
     height: 28
-    width: perfRow.implicitWidth + 12
-    radius: 6
-    color: ThemeDaemon.bgPill
+    width: perfRow.implicitWidth
+    color: "transparent"
 
     Row {
         id: perfRow
         anchors.centerIn: parent
-        spacing: 6
-
-        // CPU
-        Row {
-            spacing: 3
-            anchors.verticalCenter: parent.verticalCenter
-
-            VectorIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: "cpu"
-                color: ThemeDaemon.accent
-                size: 13
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: CpuDaemon.cpuPct + "%"
-                color: ThemeDaemon.textPrimary
-                font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                font.pixelSize: 11
-                font.weight: Font.Medium
-            }
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "•"
-            color: "#45475a"
-            font.pixelSize: 9
-        }
+        spacing: 5
 
         // RAM
         Row {
-            spacing: 3
+            spacing: 2
             anchors.verticalCenter: parent.verticalCenter
 
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "ram"
                 color: ThemeDaemon.accent
-                size: 13
+                size: 15
             }
 
             Text {
@@ -107,7 +77,7 @@ Rectangle {
                 text: RamDaemon.ramPct + "%"
                 color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                font.pixelSize: 11
+                font.pixelSize: 12
                 font.weight: Font.Medium
             }
         }
@@ -116,27 +86,27 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "•"
             color: "#45475a"
-            font.pixelSize: 9
+            font.pixelSize: 10
         }
 
-        // Storage
+        // CPU
         Row {
-            spacing: 3
+            spacing: 2
             anchors.verticalCenter: parent.verticalCenter
 
             VectorIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                name: "disk"
+                name: "cpu"
                 color: ThemeDaemon.accent
-                size: 13
+                size: 15
             }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: StorageDaemon.diskPct + "%"
+                text: CpuDaemon.cpuTempStr
                 color: ThemeDaemon.textPrimary
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                font.pixelSize: 11
+                font.pixelSize: 12
                 font.weight: Font.Medium
             }
         }

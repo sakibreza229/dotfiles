@@ -22,6 +22,7 @@ PanelWindow {
         { id: "wallpaper",  title: "Change Wallpaper",        category: "Appearance", description: "Browse and set desktop wallpaper",                icon: "sun" },
         { id: "theme",      title: "Change Color Theme",      category: "Appearance", description: "Pick color palette or dynamic wallpaper theme",   icon: "moon" },
         { id: "darkmode",   title: "Toggle Dark / Light Mode",category: "Appearance", description: "Switch between dark and light color scheme",      icon: "sun" },
+        { id: "cursortrail",title: "Toggle Cursor Trail",     category: "Appearance", description: "Enable or disable glowing osu-style cursor trail",icon: "colorpicker" },
         { id: "clipboard",  title: "Clipboard Manager",       category: "Tools",      description: "Browse and paste clipboard history",              icon: "clipboard" },
         { id: "screenshot", title: "Screenshot Region",       category: "Tools",      description: "Capture a screen region to clipboard & Pictures", icon: "screenshot" },
         { id: "wifi",       title: "Toggle Wi-Fi",            category: "Network",    description: "Enable or disable wireless networking",           icon: "wifi" },

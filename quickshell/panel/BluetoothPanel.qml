@@ -370,7 +370,7 @@ PanelWindow {
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
-                                color: ThemeDaemon.bgBase
+                                color: ThemeDaemon.textOnAccent
                             }
 
                             MouseArea {
@@ -465,7 +465,7 @@ PanelWindow {
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
-                                color: ThemeDaemon.bgBase
+                                color: ThemeDaemon.textOnAccent
                             }
 
                             MouseArea {

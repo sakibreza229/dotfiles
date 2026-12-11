@@ -107,7 +107,7 @@ Rectangle {
     }
 
     height: 28
-    width: appRow.implicitWidth + 14
+    width: appRow.implicitWidth + 8
     radius: 6
     color: (appMenuOpen || appMouse.containsMouse) ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
 
@@ -553,18 +553,18 @@ Rectangle {
     RowLayout {
         id: appRow
         anchors.centerIn: parent
-        spacing: 6
+        spacing: 5
 
         Item {
             id: appIconBox
-            Layout.preferredWidth: 16
-            Layout.preferredHeight: 16
+            Layout.preferredWidth: 18
+            Layout.preferredHeight: 18
             visible: activeAppWidget.resolvedIcon.length > 0
 
             IconImage {
                 anchors.fill: parent
-                width: 16
-                height: 16
+                width: 18
+                height: 18
                 source: activeAppWidget.resolvedIcon
             }
         }
@@ -573,7 +573,7 @@ Rectangle {
             text: "󱂬"
             color: ThemeDaemon.accentSecondary
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-            font.pixelSize: 12
+            font.pixelSize: 14
             visible: !appIconBox.visible
         }
 
@@ -581,7 +581,7 @@ Rectangle {
             text: activeAppWidget.activeAppClass.length > 0 ? activeAppWidget.getAppName(activeAppWidget.activeAppClass) : "Desktop"
             color: activeAppWidget.activeAppClass.length > 0 ? ThemeDaemon.textPrimary : "#e2e8f0"
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: Font.Medium
         }
     }

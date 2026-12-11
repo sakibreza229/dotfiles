@@ -16,6 +16,7 @@ import "launcher"
 import "wallpaper"
 import "tools"
 import "polkit"
+import "cursortrail"
 
 ShellRoot {
     id: root
@@ -78,6 +79,13 @@ ShellRoot {
         function close(): void { settingsPanel.close(); }
     }
 
+    IpcHandler {
+        target: "cursortrail"
+        function toggle(): void { CursorTrailDaemon.toggle(); }
+        function enable(): void { CursorTrailDaemon.enable(); }
+        function disable(): void { CursorTrailDaemon.disable(); }
+    }
+
     Launcher {
         id: launcher
         onCommandTriggered: commandId => {
@@ -99,6 +107,8 @@ ShellRoot {
                 VolumeDaemon.toggleMute();
             } else if (commandId === "settings") {
                 settingsPanel.open();
+            } else if (commandId === "cursortrail") {
+                CursorTrailDaemon.toggle();
             } else if (commandId === "reload") {
                 Quickshell.execDetached(["sh", "-c", "pkill -x pactl || true; pkill -x quickshell || true; sleep 0.3; setsid -f quickshell -d >/dev/null 2>&1 </dev/null"]);
             }
@@ -132,6 +142,14 @@ ShellRoot {
             required property var modelData
             screen: modelData
             onLauncherRequested: appLauncher.toggle()
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        delegate: CursorTrailOverlay {
+            required property var modelData
+            screen: modelData
         }
     }
 }

@@ -17,7 +17,7 @@ Rectangle {
         anchors.centerIn: parent
         name: "power"
         color: ThemeDaemon.accentRed
-        size: 14
+        size: 16
     }
 
     PowerPanel {

@@ -7,7 +7,7 @@ Rectangle {
 
     visible: ScreenshotTool.isRecording
     height: 28
-    width: recRow.implicitWidth + 14
+    width: recRow.implicitWidth + 10
     radius: 6
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     color: recIndicatorMouse.containsMouse ? ThemeDaemon.bgHover : ThemeDaemon.bgPill
@@ -63,7 +63,7 @@ Rectangle {
         Text {
             text: ScreenshotTool.formattedTime
             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: Font.DemiBold
             color: ThemeDaemon.textPrimary
             anchors.verticalCenter: parent.verticalCenter

@@ -15,7 +15,7 @@ Rectangle {
         anchors.centerIn: parent
         name: "terminal"
         color: btnMouse.containsMouse ? ThemeDaemon.accent : ThemeDaemon.textSecondary
-        size: 14
+        size: 16
     }
 
     MouseArea {

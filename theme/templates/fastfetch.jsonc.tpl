@@ -3,9 +3,9 @@
   "logo": {
     "type": "auto",
     "padding": {
-      "top": 1,
+      "top": 2,
       "left": 2,
-      "right": 3
+      "right": 4
     },
     "color": {
       "1": "{{primary}}",
@@ -15,79 +15,135 @@
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "{{primary}}",
-      "title": "{{secondary}}",
       "output": "{{onSurface}}",
+      "title": "{{onSurface}}",
       "separator": "{{outline}}"
+    },
+    "bar": {
+      "border": {
+        "left": "[ ",
+        "right": " ]"
+      },
+      "char": {
+        "elapsed": "=",
+        "total": "-"
+      },
+      "color": {
+        "border": "{{onSurfaceVar}}",
+        "total": "{{outline}}"
+      },
+      "width": 15
+    },
+    "percent": {
+      "type": 2,
+      "color": {
+        "green": "{{green}}",
+        "yellow": "{{warning}}",
+        "red": "{{error}}"
+      }
     }
   },
   "modules": [
-    "title",
     {
-      "type": "separator",
-      "string": "─"
+      "type": "title",
+      "format": "               {#{{onSurface}}}{user-name}@{host-name}"
     },
-    { "type": "os", "key": "󰣇 OS" },
-    { "type": "host", "key": "󰌢 Host" },
-    { "type": "board", "key": "󰚗 Board" },
-    { "type": "bios", "key": "󰘚 BIOS" },
-    { "type": "bootmgr", "key": "󰐥 Bootmgr" },
-    { "type": "initsystem", "key": "󰒓 Init" },
-    { "type": "kernel", "key": "󰌽 Kernel" },
-    { "type": "uptime", "key": "󰅐 Uptime" },
-    { "type": "loadavg", "key": "󰓅 Load" },
-    { "type": "processes", "key": "󰔂 Processes" },
-    { "type": "packages", "key": "󰏗 Packages" },
-    { "type": "shell", "key": "󰆍 Shell" },
-    { "type": "editor", "key": "󰷈 Editor" },
-    { "type": "locale", "key": "󰗊 Locale" },
     "break",
-    { "type": "de", "key": "󰧨 DE" },
-    { "type": "wm", "key": " WM" },
-    { "type": "wmtheme", "key": "󰔎 WM Theme" },
-    { "type": "theme", "key": "󰉼 Theme" },
-    { "type": "icons", "key": "󰀻 Icons" },
-    { "type": "font", "key": "󰛖 Font" },
-    { "type": "cursor", "key": "󰇀 Cursor" },
-    { "type": "display", "key": "󰍹 Display" },
-    { "type": "brightness", "key": "󰃠 Brightness" },
-    { "type": "wallpaper", "key": "󰸉 Wallpaper" },
-    { "type": "terminal", "key": "󰄛 Terminal" },
-    { "type": "terminalfont", "key": "󰛖 Term Font" },
-    { "type": "terminalsize", "key": "󰩨 Term Size" },
-    { "type": "terminaltheme", "key": "󰏘 Term Theme" },
+    {
+      "type": "os",
+      "key": "{#{{outline}}}╭─ {#{{error}}}󰣇 os      "
+    },
+    {
+      "type": "kernel",
+      "key": "{#{{outline}}}├─ {#{{warning}}} kernel  "
+    },
+    {
+      "type": "bootmgr",
+      "key": "{#{{outline}}}├─ {#{{green}}}▷ boot    "
+    },
+    {
+      "type": "packages",
+      "key": "{#{{outline}}}├─ {#{{primary}}}󰏗 packages"
+    },
+    {
+      "type": "uptime",
+      "key": "{#{{outline}}}╰─ {#{{secondary}}}󰅐 uptime  "
+    },
     "break",
-    { "type": "cpu", "key": "󰻠 CPU" },
-    { "type": "cpucache", "key": "󰘚 CPU Cache" },
-    { "type": "gpu", "key": "󰢮 GPU" },
-    { "type": "vulkan", "key": "󰌵 Vulkan" },
-    { "type": "opengl", "key": "󰌵 OpenGL" },
-    { "type": "opencl", "key": "󰌵 OpenCL" },
-    { "type": "memory", "key": "󰍛 Memory" },
-    { "type": "physicalmemory", "key": "󰍛 RAM Modules" },
-    { "type": "swap", "key": "󰾴 Swap" },
-    { "type": "disk", "key": "󰋊 Disk" },
-    { "type": "btrfs", "key": "󰋊 Btrfs" },
-    { "type": "physicaldisk", "key": "󰋊 Physical Disk" },
-    { "type": "battery", "key": "󰁹 Battery" },
-    { "type": "poweradapter", "key": "󰚥 Power" },
-    { "type": "sound", "key": "󰕾 Sound" },
-    { "type": "camera", "key": "󰄀 Camera" },
-    { "type": "keyboard", "key": "󰌌 Keyboard" },
-    { "type": "mouse", "key": "󰍽 Mouse" },
-    { "type": "tpm", "key": "󰒃 TPM" },
+    {
+      "type": "lm",
+      "key": "{#{{outline}}}╭─ {#{{error}}}󰧨 lm      "
+    },
+    {
+      "type": "wm",
+      "key": "{#{{outline}}}├─ {#{{green}}} wm      "
+    },
+    {
+      "type": "de",
+      "key": "{#{{outline}}}├─ {#{{tertiary}}}󰍹 de      "
+    },
+    {
+      "type": "shell",
+      "key": "{#{{outline}}}├─ {#{{warning}}}󰆍 shell   "
+    },
+    {
+      "type": "terminal",
+      "key": "{#{{outline}}}╰─ {#{{primary}}} term    "
+    },
     "break",
-    { "type": "wifi", "key": "󰤨 Wi-Fi" },
-    { "type": "localip", "key": "󰩟 Local IP" },
-    { "type": "dns", "key": "󰇖 DNS" },
-    { "type": "bluetooth", "key": "󰂯 Bluetooth" },
-    { "type": "bluetoothradio", "key": "󰂯 BT Radio" },
-    { "type": "player", "key": "󰎆 Player" },
-    { "type": "media", "key": "󰝚 Media" },
+    {
+      "type": "host",
+      "key": "{#{{outline}}}╭─ {#{{green}}}󰌢 host    "
+    },
+    {
+      "type": "chassis",
+      "key": "{#{{outline}}}├─ {#{{tertiary}}}󰟀 chassis "
+    },
+    {
+      "type": "cpu",
+      "key": "{#{{outline}}}├─ {#{{secondary}}}󰻠 cpu     "
+    },
+    {
+      "type": "memory",
+      "key": "{#{{outline}}}├─ {#{{tertiary}}}󰍛 memory  ",
+      "format": "{percentage-bar} {used} / {total}"
+    },
+    {
+      "type": "swap",
+      "key": "{#{{outline}}}├─ {#{{peach}}}󰾴 swap    ",
+      "format": "{percentage-bar} {used} / {total}"
+    },
+    {
+      "type": "disk",
+      "folders": "/",
+      "key": "{#{{outline}}}├─ {#{{error}}}󰆓 disk    ",
+      "format": "{size-percentage-bar} {size-used} / {size-total} - {filesystem}"
+    },
+    {
+      "type": "disk",
+      "folders": "/",
+      "key": "{#{{outline}}}╰─ {#{{green}}}󰅐 age     ",
+      "format": "{days} days"
+    },
+    "break",
+    {
+      "type": "wifi",
+      "key": "{#{{outline}}}╭─ {#{{tertiary}}}󰤨 wifi    ",
+      "format": "{signal-quality-bar} {signal-quality}"
+    },
+    {
+      "type": "localip",
+      "key": "{#{{outline}}}╰─ {#{{secondary}}}󰩟 ip      ",
+      "showIpv4": true,
+      "showIpv6": false,
+      "defaultRouteOnly": true,
+      "format": "{ipv4}"
+    },
     "break",
     {
       "type": "colors",
-      "symbol": "circle"
+      "symbol": "circle",
+      "paddingLeft": 13
     }
   ]
 }

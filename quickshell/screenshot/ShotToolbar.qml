@@ -486,7 +486,7 @@ Item {
 
             Text {
                 text: bar.mode === "record" ? "●" : (bar.mode === "text" ? "󰊄" : (bar.mode === "color" ? "󰌁" : "✓"))
-                color: ThemeDaemon.bgBase
+                color: ThemeDaemon.textOnAccent
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -494,7 +494,7 @@ Item {
 
             Text {
                 text: bar.mode === "record" ? "Record" : (bar.mode === "text" ? "Extract" : (bar.mode === "color" ? "Pick" : "Capture"))
-                color: ThemeDaemon.bgBase
+                color: ThemeDaemon.textOnAccent
                 font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                 font.pixelSize: 12
                 font.weight: Font.Bold

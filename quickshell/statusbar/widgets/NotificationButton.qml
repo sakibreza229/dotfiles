@@ -20,7 +20,7 @@ Rectangle {
         anchors.centerIn: parent
         name: "bell"
         color: (panel && panel.isOpen) ? ThemeDaemon.accentSecondary : ThemeDaemon.textSecondary
-        size: 14
+        size: 16
 
         Behavior on color { ColorAnimation { duration: 150 } }
     }

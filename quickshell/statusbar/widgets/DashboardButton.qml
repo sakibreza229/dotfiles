@@ -19,7 +19,7 @@ Rectangle {
         anchors.centerIn: parent
         name: "user"
         color: dashboardBtn.isOpen ? ThemeDaemon.accent : ThemeDaemon.textSecondary
-        size: 14
+        size: 16
     }
 
     MouseArea {

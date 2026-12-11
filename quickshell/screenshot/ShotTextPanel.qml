@@ -208,13 +208,13 @@ PanelWindow {
 
                         Text {
                             text: "󰆏"
-                            color: ThemeDaemon.bgBase
+                            color: ThemeDaemon.textOnAccent
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                         }
                         Text {
                             text: "Copy"
-                            color: ThemeDaemon.bgBase
+                            color: ThemeDaemon.textOnAccent
                             font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
                             font.pixelSize: 11
                             font.weight: Font.Bold

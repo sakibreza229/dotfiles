@@ -30,6 +30,7 @@ Scope {
     readonly property color textMuted:       Colors.textMuted
 
     readonly property color accent:          Colors.accent
+    readonly property color textOnAccent:    Colors.textOnAccent
     readonly property color accentSecondary: Colors.accentSecondary
     readonly property color accentTertiary:  Colors.accentTertiary
     readonly property color accentGreen:     Colors.accentGreen
@@ -240,7 +241,7 @@ Scope {
             wallpaperThemeDelay.stop();
             runThemeSync("wallpaper", path);
         } else {
-            // Let the 1000ms wallpaper shader animation finish smoothly before running wal
+            // Let the 1000ms wallpaper shader animation finish smoothly before running theme extractor
             wallpaperThemeDelay.restart();
         }
     }

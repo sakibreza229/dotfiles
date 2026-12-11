@@ -21,9 +21,9 @@ QtObject {
     property bool isDark:            true
 
     // ─── Glassmorphic Opacity Hex Prefixes ──────────────────────────────────
-    property string alphaBase:       "4d"   // ~30%
-    property string alphaElevated:   "cc"   // ~80%
-    property string alphaPill:       "4d"   // ~30%
+    property string alphaBase:       "80"   // ~50%
+    property string alphaElevated:   "d9"   // ~85%
+    property string alphaPill:       "59"   // ~35%
     property string alphaHover:      "80"   // ~50%
     property string alphaHoverSoft:  "66"   // ~40%
     property string alphaBorder:      "33"   // ~20%
@@ -46,10 +46,15 @@ QtObject {
     readonly property color borderSoft:      withAlpha(alphaBorderSoft, rawOnSurface)
     readonly property color borderOuter:     withAlpha(alphaBorderOuter, rawPrimary)
 
+    function relativeLuminance(c) {
+        return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    }
+
     readonly property color textPrimary:     isDark ? rawOnSurface : "#11111b"
-    readonly property color textBody:        rawOnSurface
-    readonly property color textSecondary:   rawOnSurfaceVar
-    readonly property color textMuted:       rawOutline
+    readonly property color textBody:        isDark ? rawOnSurface : "#1e1e2e"
+    readonly property color textSecondary:   isDark ? rawOnSurfaceVar : "#3b3e52"
+    readonly property color textMuted:       isDark ? rawOutline : "#5c5f77"
+    readonly property color textOnAccent:    relativeLuminance(accent) > 0.42 ? "#11111b" : "#f8fafc"
 
     readonly property color accent:          rawPrimary
     readonly property color accentSecondary: rawSecondary

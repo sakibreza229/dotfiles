@@ -7,11 +7,11 @@ Rectangle {
 
     readonly property var cfg: HyprlandDaemon.wsConfig || ({})
     readonly property string wsStyle: cfg.style || HyprlandDaemon.workspaceStyle || "ring"
-    readonly property int dotSize: Math.max(6, Math.min(18, cfg.dotSize !== undefined ? cfg.dotSize : 8))
-    readonly property int activeW: Math.max(dotSize, Math.min(40, cfg.activeWidth !== undefined ? cfg.activeWidth : 22))
-    readonly property int activeH: Math.max(6, Math.min(18, cfg.activeHeight !== undefined ? cfg.activeHeight : 8))
+    readonly property int dotSize: Math.max(8, Math.min(20, cfg.dotSize !== undefined ? cfg.dotSize : 10))
+    readonly property int activeW: Math.max(dotSize, Math.min(44, cfg.activeWidth !== undefined ? cfg.activeWidth : 26))
+    readonly property int activeH: Math.max(8, Math.min(20, cfg.activeHeight !== undefined ? cfg.activeHeight : 10))
     readonly property int wsSpacing: Math.max(1, Math.min(14, cfg.spacing !== undefined ? cfg.spacing : 4))
-    readonly property int hMargin: Math.max(4, Math.min(20, cfg.horizontalMargin !== undefined ? cfg.horizontalMargin : 7))
+    readonly property int hMargin: Math.max(3, Math.min(20, cfg.horizontalMargin !== undefined ? cfg.horizontalMargin : 5))
     readonly property int animMs: Math.max(0, Math.min(500, cfg.animDuration !== undefined ? cfg.animDuration : 180))
     readonly property int wsCount: Math.max(2, Math.min(10, cfg.count !== undefined ? cfg.count : 6))
     readonly property bool wrapOn: cfg.wrapOn !== undefined ? cfg.wrapOn : true
@@ -51,10 +51,10 @@ Rectangle {
                     if (workspaceWidget.wsStyle === "dot" || workspaceWidget.wsStyle === "square") {
                         return wsButton.isActive ? workspaceWidget.activeW : workspaceWidget.dotSize;
                     }
-                    if (workspaceWidget.wsStyle === "number") return Math.max(18, wsText.implicitWidth + 8);
-                    return Math.max(14, workspaceWidget.dotSize + 6);
+                    if (workspaceWidget.wsStyle === "number") return Math.max(20, wsText.implicitWidth + 8);
+                    return Math.max(16, workspaceWidget.dotSize + 6);
                 }
-                height: 22
+                height: 24
 
                 Behavior on width { NumberAnimation { duration: workspaceWidget.animMs; easing.type: Easing.OutCubic } }
 
@@ -111,7 +111,7 @@ Rectangle {
                     visible: workspaceWidget.wsStyle === "number"
                     anchors.centerIn: parent
                     width: parent.width
-                    height: 18
+                    height: 20
                     radius: 5
                     color: wsButton.isActive
                         ? workspaceWidget.activeCol
@@ -126,10 +126,10 @@ Rectangle {
                     anchors.centerIn: parent
                     text: wsButton.labelStr
                     font.family: "JetBrainsMono Nerd Font, JetBrains Mono, sans-serif"
-                    font.pixelSize: Math.max(9, Math.min(13, workspaceWidget.dotSize + 2))
+                    font.pixelSize: Math.max(11, Math.min(15, workspaceWidget.dotSize + 2))
                     font.weight: wsButton.isActive ? Font.Bold : Font.Medium
                     color: wsButton.isActive
-                        ? ThemeDaemon.bgBase
+                        ? ThemeDaemon.textOnAccent
                         : (wsButton.hasWindows ? ThemeDaemon.textPrimary : workspaceWidget.inactiveCol)
                 }
 

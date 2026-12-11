@@ -21,11 +21,11 @@ Scope {
     property string workspaceStyle: "ring" // "dot" | "ring" | "square" | "name" | "number"
     property var wsConfig: ({
         style: "ring",
-        dotSize: 8,
-        activeWidth: 22,
-        activeHeight: 8,
+        dotSize: 10,
+        activeWidth: 26,
+        activeHeight: 10,
         spacing: 4,
-        horizontalMargin: 7,
+        horizontalMargin: 5,
         animDuration: 180,
         count: 6,
         wrapOn: true,
@@ -37,11 +37,11 @@ Scope {
     function defaultWsConfig() {
         return {
             style: "ring",
-            dotSize: 8,
-            activeWidth: 22,
-            activeHeight: 8,
+            dotSize: 10,
+            activeWidth: 26,
+            activeHeight: 10,
             spacing: 4,
-            horizontalMargin: 7,
+            horizontalMargin: 5,
             animDuration: 180,
             count: 6,
             wrapOn: true,

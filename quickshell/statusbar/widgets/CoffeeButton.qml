@@ -24,7 +24,7 @@ Rectangle {
         anchors.centerIn: parent
         name: "coffee"
         color: coffeeButton.active ? ThemeDaemon.accentYellow : ThemeDaemon.textSecondary
-        size: 14
+        size: 16
     }
 
     MouseArea {
